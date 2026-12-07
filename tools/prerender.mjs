@@ -56,9 +56,12 @@ function headBlock(lang, L, ctx) {
     `<link rel="canonical" href="${url}">`,
     ...Object.entries(LANGS).map(([k, v]) => `<link rel="alternate" hreflang="${k}" href="${SITE}${v.path}">`),
     `<link rel="alternate" hreflang="x-default" href="${SITE}/">`,
+    `<link rel="icon" href="/favicon.ico" sizes="48x48">`,
     `<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">`,
+    `<link rel="icon" href="/assets/favicon-96.png" type="image/png" sizes="96x96">`,
     `<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">`,
     `<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">`,
+    `<link rel="manifest" href="/site.webmanifest">`,
     `<meta name="theme-color" content="#2D2DE0">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="Zlit">`,
@@ -152,9 +155,12 @@ function pageShell({ lang, title, desc, page, css, body, noindex }) {
 <title>${text(title)}</title>
 <meta name="description" content="${attr(desc)}">
 ${noindex ? '<meta name="robots" content="noindex">' : alternates}
+<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-96.png" type="image/png" sizes="96x96">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#2D2DE0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
