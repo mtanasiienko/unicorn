@@ -107,6 +107,8 @@ footer a{color:#fff}
 .primary{height:56px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 24px;text-decoration:none}
 .primary:hover{color:#fff}
 .primary[disabled]{opacity:.7;cursor:wait}
+.more-btn{display:none;margin:18px auto 0;align-items:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:16px;font-weight:700}
+.more-btn:hover{background:var(--blue)}
 @media (min-width:1201px){
 .float-b{bottom:-22px;width:220px}
 .float-b > :first-child{display:none}
@@ -114,6 +116,8 @@ footer a{color:#fff}
 .foot .soc{width:36px;height:36px}
 }
 @media (max-width:1200px){
+.bento:not(.all) > .card:nth-child(n+6){display:none}
+.more-btn{display:flex}
 .bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}
 .bento > article{grid-row:auto !important;grid-column:span 1 !important}
 .bento > article.big{grid-column:span 2 !important}
@@ -170,6 +174,8 @@ const SUPABASE_URL = 'https://mjdamwkevwkqtlfukcev.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_MFj3gamJaAkWxVfnmhdpfA_kDoy5gNx';
 // Демо-стартапи показуються, поки реальних схвалених менше за це число. 0 — ніколи не показувати.
 const SHOW_DEMO_UNTIL = 6;
+// На телефонах і планшетах (до 1200 px) каталог показує стільки карток, решта — за кнопкою «Показати ще». Змінюючи число, оновіть і CSS: .card:nth-child(n+6).
+const MOBILE_LIMIT = 5;
 const CONTACT_EMAIL = 'hello@veritess.com';
 
 /* Схвалені стартапи каталогу. Демо-дані: замініть реальними після модерації.
@@ -196,7 +202,7 @@ catalogTitle:'Каталог',demo:'Демо-картки',sortLabel:'Сорту
 searchLabel:'Пошук',searchPh:'Знайти стартап за назвою',all:'Усі країни',ua:'Україна',us:'США',eu:'Європа',other:'Інша',country:'Країна',
 toSite:'Сайт',toSiteLong:'Відкрити сайт стартапу',viewsWord:'переглядів',likesWord:'лайків',rankWord:'місце цього тижня',views:'перегл.',like:'Подобається',liked:'Подобається вам',open:'Відкрити картку',
 topN:'місце тижня',growing:'Зростає',isNew:'Новий',hot:'Гаряче',perDay:'за добу',stages:['Яйце','Лоша','Поні','Кінь','Єдиноріг'],toNext:(n,s)=>'ще '+n+' XP до стадії «'+s+'»',maxStage:'фінальна стадія',
-empty:'Таких стартапів поки немає. Спробуйте іншу назву або країну.',clear:'Показати всі стартапи',
+showMore:n=>'Показати ще '+n,empty:'Таких стартапів поки немає. Спробуйте іншу назву або країну.',clear:'Показати всі стартапи',
 growthTitle:'Як ростуть маскоти',growthSub:'Кожен перегляд картки дає стартапу 1 XP, перехід на сайт — 3 XP, лайк — 5 XP. Накопичений досвід не згорає, тож маскот тільки дорослішає.',growthRule:'Перше місце тижня отримує велику картку в каталозі, друге–четверте — широкі.',
 nextTitle:'Що отримають учасники далі',next:[['Fractional CMO та CFO','Маркетингова та фінансова аналітика стартапу: юніт-економіка, воронка, прогнози.'],['Підготовка до пітчу','Ключові метрики стартапу у форматі, який очікують інвестори.'],['Знайомство з ангелами','Ангельські інвестори побачать ваш стартап лише за вашою згодою.']],soonNote:'Учасники каталогу отримають доступ першими.',
 faqTitle:'Питання',faq:[['Це безкоштовно?','Так. Додати стартап до каталогу можна безкоштовно.'],['Хто побачить мій email?','Ніхто з відвідувачів. Email бачить лише команда Zlit, щоб повідомити про модерацію та запуск. Telegram і соцмережу, якщо ви їх вкажете, побачать усі відвідувачі каталогу.'],['Звідки на картці скриншот і лого?','Ми знімаємо перший екран вашого сайту й беремо лого з нього. Хочете інше лого — напишіть нам.'],['Скільки триває модерація?','До 2 робочих днів. Ми перевіряємо, що сайт працює і це справжній стартап.'],['Як оновити або прибрати стартап?','Напишіть на '+CONTACT_EMAIL+' з адреси, яку вказали у формі.']],
@@ -215,7 +221,7 @@ catalogTitle:'Catalog',demo:'Demo cards',sortLabel:'Sort',sortPopular:'Popular',
 searchLabel:'Search',searchPh:'Find a startup by name',all:'All countries',ua:'Ukraine',us:'USA',eu:'Europe',other:'Other',country:'Country',
 toSite:'Website',toSiteLong:'Open startup website',viewsWord:'views',likesWord:'likes',rankWord:'place this week',views:'views',like:'Like',liked:'You like this',open:'Open card',
 topN:'this week',growing:'Rising',isNew:'New',hot:'Hot',perDay:'today',stages:['Egg','Foal','Pony','Horse','Unicorn'],toNext:(n,s)=>n+' XP to '+s,maxStage:'final stage',
-empty:'No startups match yet. Try another name or country.',clear:'Show all startups',
+showMore:n=>'Show '+n+' more',empty:'No startups match yet. Try another name or country.',clear:'Show all startups',
 growthTitle:'How mascots grow',growthSub:'Each card view gives a startup 1 XP, a website visit 3 XP, a like 5 XP. XP never expires, so mascots only grow up.',growthRule:'The week’s number one gets a big card in the catalog; places two to four get wide cards.',
 nextTitle:'What members get next',next:[['Fractional CMO and CFO','Marketing and financial analytics for your startup: unit economics, funnel, forecasts.'],['Pitch preparation','Your key metrics in the format investors expect.'],['Meet angels','Angel investors see your startup only with your consent.']],soonNote:'Catalog members get access first.',
 faqTitle:'Questions',faq:[['Is it free?','Yes. Listing your startup is free.'],['Who sees my email?','No visitors. Only the Zlit team, to tell you about review and launch. Your Telegram and social link, if you add them, are public on the card.'],['Where do the screenshot and logo come from?','We capture your website’s first screen and take the logo from it. Want a different logo? Email us.'],['How long is the review?','Up to 2 business days. We check that the website works and it’s a real startup.'],['How do I update or remove my startup?','Email '+CONTACT_EMAIL+' from the address you used in the form.']],
@@ -297,7 +303,7 @@ const S = {
   lang: store.get('lang', (navigator.language||'uk').slice(0,2)==='uk' ? 'uk' : 'en'),
   sort:'popular', period:'w', query:'', country:'all', nav:'catalog',
   liked: store.get('liked', {}), views: store.get('views', {}),
-  openId:null, page:null, formOpen:false, submitted:false, sending:false, sendError:false, errors:{}, form:null, shared:false, levelUp:null
+  openId:null, page:null, formOpen:false, submitted:false, sending:false, sendError:false, errors:{}, form:null, shared:false, levelUp:null, showAll:false
 };
 const emptyForm = () => ({ name:'', site:'', desc:'', email:'', founder:'', tg:'', social:'', country: S.lang==='uk'?'ua':'', early:false });
 S.form = emptyForm();
@@ -434,7 +440,7 @@ function renderGrid(){
   list = popular ? list.sort((a,b)=>(score(b[pk])+own(b, S.liked[b.id]?5:0))-(score(a[pk])+own(a, S.liked[a.id]?5:0))) : list.sort((a,b)=>a.days-b.days);
   const el=document.getElementById('grid');
   if (!list.length){ el.innerHTML=`<div style="background:#fff;border:1.5px dashed #B9B9DD;border-radius:6px;padding:40px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center"><p style="margin:0;font-size:17px;font-weight:700">${L.empty}</p><button type="button" data-action="clear" class="pill" style="height:46px;padding:0 20px;border:0;background:#17174A;color:#fff;font-size:15px;font-weight:700">${L.clear}</button></div>`; return; }
-  el.innerHTML=`<div class="bento">${list.map((x,i)=>{
+  el.innerHTML=`<div class="bento${S.showAll?' all':''}">${list.map((x,i)=>{
     const r=i+1, big=popular&&!filtering&&r===1, wide=popular&&!filtering&&r>=2&&r<=4, f=info(x,wr);
     return `<article class="card${x.day>=10?' hot':''}${big?' big':wide?' wide':''}" style="grid-column:span ${big||wide?2:1};grid-row:span ${big?2:1}">
 <button type="button" class="card-open" data-open="${x.id}" aria-label="${L.open}: ${esc(x.name)}">
@@ -450,7 +456,7 @@ ${shotHTML(x,big)}${logoHTML(x,big?60:44,18)}</div>
 <div class="foot">${f.socials.map(so=>`<a class="soc" href="${esc(so.href)}" target="_blank" rel="nofollow noopener" aria-label="${esc(so.label)}" title="${esc(so.label)}" data-social="${x.id}">${socIcon(so.kind)}</a>`).join('')}<span style="flex:1"></span>
 <button type="button" class="like" data-like="${x.id}" aria-pressed="${f.liked}" aria-label="${(f.liked?L.liked:L.like)+': '+esc(x.name)}">${heart(f.liked)}${f.likes}</button>
 <a class="site" href="${esc(siteUrl(x))}" target="_blank" rel="nofollow noopener" data-visit="${x.id}">${L.toSite}<span class="icon-circle" style="width:32px;height:32px;background:#FFC93C">${arrow('#17174A')}</span></a>
-</div></article>`; }).join('')}</div>`;
+</div></article>`; }).join('')}</div>${!S.showAll&&list.length>MOBILE_LIMIT?`<button type="button" class="more-btn" data-action="show-more">${L.showMore(list.length-MOBILE_LIMIT)}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`:''}`;
 }
 
 function renderModal(){
@@ -622,6 +628,7 @@ document.addEventListener('click', (ev)=>{
   if (d.visit){ const x=STARTUPS.find(s=>s.id===d.visit); if (x && x.db){ bump(x,1,1); dbTrack(x,'click'); } track('startup_website_clicked',{startup_slug:d.visit}); return; }
   if (d.social){ track('founder_social_clicked',{startup_slug:d.social}); return; }
   if (d.action==='open-form'){ go('#/add'); return; }
+  if (d.action==='show-more'){ S.showAll=true; renderGrid(); const c=document.querySelectorAll('#grid .card')[MOBILE_LIMIT]; const b=c&&c.querySelector('.card-open'); if(b) b.focus({preventScroll:true}); track('catalog_expanded',{lang:S.lang}); return; }
   if (d.action==='clear'){ S.query=''; S.country='all'; document.getElementById('search').value=''; document.getElementById('cf').value='all'; renderGrid(); return; }
   if (d.action==='share'){ const url=location.href; if (navigator.share) navigator.share({url}).catch(()=>{}); else if (navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{}); S.shared=true; track('startup_shared',{startup_slug:S.openId}); renderModal(); return; }
 });
