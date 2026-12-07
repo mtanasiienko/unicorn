@@ -135,6 +135,20 @@ footer a{color:#fff}
 .primary{height:56px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 24px;text-decoration:none}
 .primary:hover{color:#fff}
 .primary[disabled]{opacity:.7;cursor:wait}
+.rv{border-top:1.5px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:14px}
+.rv-form{display:flex;flex-direction:column;gap:8px}
+.rv-form > label{font-size:14px;font-weight:700}
+.rv-ta{height:auto;min-height:92px;padding:12px 14px;line-height:1.5;resize:vertical;font-family:inherit}
+.rv-row{display:flex;gap:10px;flex-wrap:wrap}
+.rv-row .in{flex:1 1 200px;width:auto;min-width:0}
+.rv-send{flex:0 0 auto;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;font-weight:700}
+.rv-send:hover{background:var(--blue)}
+.rv-send[disabled]{opacity:.7;cursor:wait}
+.rv-ok{background:#EBF7EE;color:#1F5E2C;border-radius:10px;padding:12px 14px;font-weight:700;font-size:15px}
+.rv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rv-list li{background:#F6F6FB;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.rv-list p{margin:0;font-size:15px;line-height:1.55;color:var(--text);white-space:pre-line;overflow-wrap:anywhere}
+.rv-meta{font-size:13px;color:var(--muted)}
 .more-btn{display:none;margin:18px auto 0;align-items:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:16px;font-weight:700}
 .more-btn:hover{background:var(--blue)}
 @media (min-width:1201px){
@@ -401,6 +415,11 @@ const SHOW_DEMO_UNTIL = 6;
 // На телефонах і планшетах (до 1200 px) каталог показує стільки карток, решта — за кнопкою «Показати ще». Змінюючи число, оновіть і CSS: .card:nth-child(n+6).
 const MOBILE_LIMIT = 5;
 const CONTACT_EMAIL = 'hello@veritess.com';
+// Відгуки на картці стартапу. Таблиця й функції для Supabase — у supabase/reviews.sql (запустіть один раз у SQL Editor).
+// Модерація: Supabase → Table Editor → reviews → змініть status з pending на approved, і відгук з'явиться на картці.
+// SHOW_REVIEWS = false — форма лишається, але відгуки на сайті не показуються (їх бачить лише команда в Supabase).
+const SHOW_REVIEWS = true;
+const REVIEW_MAX = 500;
 // Офіційні сторінки Zlit (Telegram-канал, LinkedIn тощо) — потрапляють у structured data (sameAs). Приклад: ['https://t.me/zlit', 'https://www.linkedin.com/company/zlit']
 const SAME_AS = [];
 
@@ -436,6 +455,9 @@ growthTitle:'Як ростуть маскоти',growthSub:'Кожен пере�
 
 faqTitle:'Питання',faq:[['Це безкоштовно?','Так. Додати стартап до каталогу можна безкоштовно.'],['Хто побачить мій email?','Ніхто з відвідувачів. Email бачить лише команда Zlit, щоб повідомити про модерацію та запуск. Telegram і соцмережу, якщо ви їх вкажете, побачать усі відвідувачі каталогу.'],['Звідки на картці скриншот і лого?','Ми знімаємо перший екран вашого сайту й беремо лого з нього. Хочете інше лого — напишіть нам.'],['Скільки триває модерація?','До 2 робочих днів. Ми перевіряємо, що сайт працює і це справжній стартап.'],['Як оновити або прибрати стартап?','Напишіть на '+CONTACT_EMAIL+' з адреси, яку вказали у формі.']],
 footerNote:'Каталог стартапів від Zlit',close:'Закрити',share:'Поділитися',copied:'Посилання скопійовано',feedHint:'Лайк годує маскота: +5 XP',levelUp:'Ви допомогли маскоту вирости. Тепер це',founderWord:'Фаундер',
+rvTitle:'Відгуки',rvLabel:'Залишити відгук',rvPh:'Що вам сподобалося, чого бракує, чи скористалися б ви цим продуктом?',rvName:'Ваше ім’я',rvNamePh:'Ваше ім’я (за бажанням)',rvSubmit:'Надіслати',rvAnon:'Анонім',
+rvNote:'З’явиться на картці після модерації.',rvNotePrivate:'Відгук побачать лише команда Zlit і фаундер.',rvThanks:'Дякуємо! Відгук з’явиться на картці після модерації.',rvThanksPrivate:'Дякуємо! Ми передамо відгук фаундеру.',
+rvEmpty:'Відгуків поки немає. Будьте першими.',rvErrShort:'Напишіть хоча б кілька слів',rvErr:'Відгук не надіслано: немає зв’язку з сервером. Спробуйте ще раз.',
 formTitle:'Додати стартап',formSub:'Займе хвилину, реєстрація не потрібна.',optional:'за бажанням',socialHint:'за бажанням, буде на картці',
 fName:'Назва стартапу',fSite:'Сайт',fDesc:'Що робить стартап',fEmail:'Email фаундера',fFounder:'Ваше ім’я',fTg:'Telegram фаундера',fSocial:'LinkedIn, Instagram або X',
 phName:'Teplo',phSite:'teplo.ua',phDesc:'Для кого й яку проблему вирішуєте',phEmail:'you@startup.com',phFounder:'Ім’я та прізвище',phTg:'@username',phSocial:'linkedin.com/in/ваше-ім’я',
@@ -457,6 +479,9 @@ growthTitle:'How mascots grow',growthSub:'Each card view gives a startup 1 XP, a
 
 faqTitle:'Questions',faq:[['Is it free?','Yes. Listing your startup is free.'],['Who sees my email?','No visitors. Only the Zlit team, to tell you about review and launch. Your Telegram and social link, if you add them, are public on the card.'],['Where do the screenshot and logo come from?','We capture your website’s first screen and take the logo from it. Want a different logo? Email us.'],['How long is the review?','Up to 2 business days. We check that the website works and it’s a real startup.'],['How do I update or remove my startup?','Email '+CONTACT_EMAIL+' from the address you used in the form.']],
 footerNote:'Startup catalog by Zlit',close:'Close',share:'Share',copied:'Link copied',feedHint:'A like feeds the mascot: +5 XP',levelUp:'You helped the mascot grow. Now it’s a',founderWord:'Founder',
+rvTitle:'Feedback',rvLabel:'Leave feedback',rvPh:'What did you like, what’s missing, would you use this product?',rvName:'Your name',rvNamePh:'Your name (optional)',rvSubmit:'Send',rvAnon:'Anonymous',
+rvNote:'Appears on the card after review.',rvNotePrivate:'Only the Zlit team and the founder will see it.',rvThanks:'Thank you! Your feedback will appear on the card after review.',rvThanksPrivate:'Thank you! We’ll pass your feedback to the founder.',
+rvEmpty:'No feedback yet. Be the first.',rvErrShort:'Write at least a few words',rvErr:'Not sent: could not reach the server. Please try again.',
 formTitle:'Add your startup',formSub:'Takes a minute, no sign-up.',optional:'optional',socialHint:'optional, shown on the card',
 fName:'Startup name',fSite:'Website',fDesc:'What it does',fEmail:'Founder email',fFounder:'Your name',fTg:'Founder Telegram',fSocial:'LinkedIn, Instagram or X',
 phName:'Ledgerly',phSite:'ledgerly.com',phDesc:'Who it’s for and what it solves',phEmail:'you@startup.com',phFounder:'Full name',phTg:'@username',phSocial:'linkedin.com/in/your-name',
@@ -476,6 +501,7 @@ privacy:`<h2>Політика конфіденційності</h2><p style="col
 <h3>Які дані ми збираємо</h3><ul>
 <li><b>Дані з форми «Додати стартап»:</b> назва, сайт і опис стартапу, email фаундера, ім’я, Telegram, посилання на соцмережу, країна та згода на ранній доступ.</li>
 <li><b>Технічні дані заявки:</b> мова форми, UTM-мітки, сторінка, з якої ви прийшли, і час надсилання.</li>
+<li><b>Відгуки на картках:</b> текст відгуку, ім’я, якщо ви його вказали, мова й час надсилання. Після модерації текст та ім’я публікуються на картці стартапу.</li>
 <li><b>Лайки, перегляди й переходи на сайт:</b> ми рахуємо їх анонімно, без IP-адреси чи інших даних про вас, щоб показати спільний рейтинг. Вибрана мова й позначка, які картки ви вже лайкнули, зберігаються в localStorage вашого пристрою.</li></ul>
 <h3>Навіщо</h3><ul>
 <li>Щоб перевірити стартап і опублікувати його в каталозі.</li>
@@ -503,6 +529,7 @@ privacy:`<h2>Privacy Policy</h2><p style="color:#55557A;font-size:13px">Updated:
 <h3>What we collect</h3><ul>
 <li><b>“Add startup” form data:</b> startup name, website and description, founder email, name, Telegram, social link, country and early-access consent.</li>
 <li><b>Technical submission data:</b> form language, UTM tags, referring page and time sent.</li>
+<li><b>Feedback on cards:</b> the text, your name if you gave it, language and time sent. After review, the text and name are published on the startup’s card.</li>
 <li><b>Likes, views and website clicks:</b> counted anonymously, with no IP address or other data about you, to show a shared ranking. Your language and which cards you liked are kept in your device’s localStorage.</li></ul>
 <h3>Why</h3><ul>
 <li>To review your startup and list it in the catalog.</li>
@@ -536,7 +563,8 @@ const S = {
   lang: PAGE_LANG==='en' ? 'en' : store.get('lang', 'uk'),
   sort:'popular', period:'w', query:'', country:'all', nav:'catalog',
   liked: store.get('liked', {}), views: store.get('views', {}),
-  openId:null, page:null, formOpen:false, submitted:false, sending:false, sendError:false, errors:{}, form:null, shared:false, levelUp:null, showAll:false
+  openId:null, page:null, formOpen:false, submitted:false, sending:false, sendError:false, errors:{}, form:null, shared:false, levelUp:null, showAll:false,
+  reviews:{}, rv:{ id:null, body:'', name:'', sending:false, sent:false, error:false, err:'' }
 };
 const emptyForm = () => ({ name:'', site:'', desc:'', email:'', founder:'', tg:'', social:'', country: S.lang==='uk'?'ua':'', early:false });
 S.form = emptyForm();
@@ -690,8 +718,8 @@ ${shotHTML(x,big)}${logoHTML(x,big?60:44,18)}</div>
 </div></article>`; }).join('')}</div>${!S.showAll&&list.length>MOBILE_LIMIT?`<button type="button" class="more-btn" data-action="show-more">${L.showMore(list.length-MOBILE_LIMIT)}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`:''}`;
 }
 
-function renderModal(){
-  const L=t(), m=document.getElementById('modal');
+function renderModal(focusSel){
+  const L=t(), m=document.getElementById('modal'); saveReviewDraft();
   if (S.formOpen){ m.innerHTML = formHTML(); const first=m.querySelector('.in, .primary'); if(first) first.focus(); return; }
   if (S.openId){
     const x=STARTUPS.find(s=>s.id===S.openId); if(!x){ m.innerHTML=''; return; }
@@ -715,10 +743,70 @@ ${f.socials.length?`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items
 <button type="button" class="like" style="height:56px;padding:0 18px" data-like="${x.id}" aria-pressed="${f.liked}">${heart(f.liked)}${f.liked?L.liked:L.like}</button>
 <button type="button" class="like" style="height:56px;padding:0 18px" data-action="share">${S.shared?L.copied:L.share}</button></div>
 ${S.levelUp?`<div role="status" style="background:#FFF3CC;color:#5C4200;border-radius:10px;padding:12px 14px;font-weight:700;font-size:15px">${esc(S.levelUp)}</div>`:''}
+${reviewsHTML(x)}
 </div></div></div>`;
-    m.querySelector('.x').focus(); return;
+    const fe=focusSel && m.querySelector(focusSel); (fe||m.querySelector('.x')).focus(); return;
   }
   m.innerHTML='';
+}
+
+/* ========= ВІДГУКИ ========= */
+function reviewListHTML(x){
+  const L=t(), list=S.reviews[x.id];
+  if (!SHOW_REVIEWS || !Array.isArray(list)) return '';
+  if (!list.length) return `<p style="margin:0;font-size:14px;color:#55557A">${L.rvEmpty}</p>`;
+  const df=new Intl.DateTimeFormat(S.lang==='en'?'en-GB':'uk-UA',{day:'numeric',month:'long',year:'numeric'});
+  return `<ul class="rv-list">${list.map(r=>`<li><p>${esc(r.body)}</p><span class="rv-meta">${esc(r.author_name||L.rvAnon)} · ${esc(df.format(new Date(r.created_at)))}</span></li>`).join('')}</ul>`;
+}
+function reviewsHTML(x){
+  const L=t(), R=S.rv;
+  const form = R.sent ? `<div class="rv-ok" role="status" tabindex="-1">${SHOW_REVIEWS?L.rvThanks:L.rvThanksPrivate}</div>`
+  : `<form id="rvForm" class="rv-form" data-id="${esc(x.id)}" novalidate>
+<label for="rv-body">${L.rvLabel}</label>
+<textarea id="rv-body" name="body" class="in rv-ta${R.err?' err':''}" rows="3" maxlength="${REVIEW_MAX}" placeholder="${esc(L.rvPh)}" ${R.err?'aria-invalid="true" aria-describedby="rv-e"':''}>${esc(R.body)}</textarea>
+${R.err?`<span class="errt" id="rv-e">${R.err}</span>`:''}
+<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#55557A"><span>${SHOW_REVIEWS?L.rvNote:L.rvNotePrivate}</span><span id="rv-cnt">${R.body.length} / ${REVIEW_MAX}</span></div>
+<div class="rv-row"><label for="rv-name" class="sr">${L.rvName}</label><input id="rv-name" name="name" class="in" type="text" maxlength="60" autocomplete="name" value="${esc(R.name)}" placeholder="${esc(L.rvNamePh)}">
+<button type="submit" class="rv-send" ${R.sending?'disabled':''}>${R.sending?L.sending:L.rvSubmit}</button></div>
+<input type="text" name="_honey" tabindex="-1" autocomplete="off" class="sr" aria-hidden="true">
+${R.error?`<div role="alert" style="background:#FDECEC;color:#8C1D18;border-radius:10px;padding:12px 14px;font-size:14px;font-weight:600">${esc(L.rvErr)}</div>`:''}
+</form>`;
+  return `<section class="rv" aria-labelledby="rv-h"><h3 id="rv-h" class="h" style="margin:0;font-size:20px">${L.rvTitle}</h3>${form}<div id="rv-list">${reviewListHTML(x)}</div></section>`;
+}
+// Текст у полі не губиться, коли картка перемальовується (лайк, зміна мови, оновлення рейтингу).
+function saveReviewDraft(){
+  const f=document.getElementById('rvForm'); if (!f || f.dataset.id!==S.rv.id) return;
+  S.rv.body=f.elements.body.value; S.rv.name=f.elements.name.value;
+}
+const inReviewForm = () => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('#rvForm'));
+function openReviews(x){
+  if (S.rv.id!==x.id) S.rv={ id:x.id, body:'', name:'', sending:false, sent:false, error:false, err:'' };
+  loadReviews(x);
+}
+async function loadReviews(x){
+  if (!SHOW_REVIEWS) return;
+  if (!x.db || !sbReady()) { S.reviews[x.id]=[]; return; } // демо-картки: відгуків немає
+  try {
+    const r=await sbRpc('get_reviews',{ p_startup:x.id }); if (!r.ok) throw new Error(r.status);
+    S.reviews[x.id]=await r.json();
+  } catch(e) { console.warn('Reviews load failed', e); return; }
+  const el=document.getElementById('rv-list'); if (el && S.openId===x.id) el.innerHTML=reviewListHTML(x);
+}
+async function submitReview(){
+  const L=t(), f=document.getElementById('rvForm'), x=STARTUPS.find(s=>s.id===S.openId); if (!f || !x) return;
+  saveReviewDraft(); const honey=f.elements._honey.value, body=S.rv.body.trim(), name=S.rv.name.trim();
+  S.rv.error=false; S.rv.err = body.length<3 ? L.rvErrShort : '';
+  if (S.rv.err){ renderModal('#rv-body'); return; }
+  // Бот (заповнене приховане поле) або демо-картка: показуємо подяку, нічого не надсилаючи.
+  if (honey || !x.db){ S.rv.sent=true; renderModal('.rv-ok'); return; }
+  S.rv.sending=true; renderModal('.rv-send');
+  try {
+    if (!sbReady()) throw new Error('Supabase key is not set');
+    const r=await sbRpc('add_review',{ p_startup:x.id, p_body:body, p_name:name||null, p_lang:S.lang });
+    if (!r.ok) throw new Error(r.status+' '+(await r.text().catch(()=>'')));
+    S.rv.sent=true; S.rv.body=''; track('review_submitted',{ startup_slug:x.id, lang:S.lang });
+  } catch(err) { S.rv.error=true; console.warn('Review send failed', err); }
+  S.rv.sending=false; if (S.openId===x.id) renderModal(S.rv.sent?'.rv-ok':'#rv-body');
 }
 
 function formHTML(){
@@ -776,7 +864,7 @@ async function loadCatalog(){
     const typing = document.activeElement && document.activeElement.id==='search';
     if (typing) renderGrid(); else { const y=window.scrollY; renderApp(); window.scrollTo(0,y); }
     if (openMissing) { S.openId=null; route(); }
-    else if (open && !S.formOpen && !S.page) { const now=STARTUPS.find(x=>x.id===open); if (!now || JSON.stringify([now.w,now.a])!==JSON.stringify([openBefore.w,openBefore.a])) renderModal(); }
+    else if (open && !S.formOpen && !S.page && !inReviewForm()) { const now=STARTUPS.find(x=>x.id===open); if (!now || JSON.stringify([now.w,now.a])!==JSON.stringify([openBefore.w,openBefore.a])) renderModal(); }
   } catch(e) { console.warn('Catalog load failed', e); }
 }
 setInterval(()=>{ if (!document.hidden) loadCatalog(); }, REFRESH_SECONDS*1000);
@@ -824,6 +912,7 @@ function route(){
       track('startup_card_opened',{startup_slug:id});
     }
     S.openId=id; S.page=null; S.formOpen=false; S.shared=false;
+    { const x=STARTUPS.find(s=>s.id===id); if (x) openReviews(x); }
   } else if (h==='#/privacy'||h==='#/terms') { location.replace(legalUrl(h.slice(2))); return; // старі посилання ведуть на нові сторінки
   } else if (h==='#/add') { S.page=null; if(!S.formOpen && !S.submitted) track('form_started',{lang:S.lang}); S.formOpen=true; S.openId=null; }
   else if (h.startsWith('#/') || h==='') { S.openId=null; S.page=null; S.formOpen=false; S.levelUp=null; if (S.submitted){ S.submitted=false; S.errors={}; S.form=emptyForm(); } }
@@ -862,10 +951,11 @@ document.addEventListener('click', (ev)=>{
 });
 document.addEventListener('input', (ev)=>{
   if (ev.target.id==='search'){ S.query=ev.target.value; renderGrid(); }
+  if (ev.target.id==='rv-body'){ const c=document.getElementById('rv-cnt'); if(c) c.textContent=ev.target.value.length+' / '+REVIEW_MAX; }
   if (ev.target.id==='f-desc'){ const c=document.getElementById('cnt'); if(c) c.textContent=ev.target.value.length+' / 140'; }
 });
 document.addEventListener('change', (ev)=>{ if (ev.target.id==='cf'){ S.country=ev.target.value; renderGrid(); } });
-document.addEventListener('submit', (ev)=>{ if (ev.target.id==='addForm'){ ev.preventDefault(); if(!S.sending) submitForm(); } });
+document.addEventListener('submit', (ev)=>{ if (ev.target.id==='addForm'){ ev.preventDefault(); if(!S.sending) submitForm(); } if (ev.target.id==='rvForm'){ ev.preventDefault(); if(!S.rv.sending) submitReview(); } });
 document.addEventListener('keydown', (ev)=>{ if (ev.key==='Escape' && (S.openId||S.page||S.formOpen)) closeModal(); });
 window.addEventListener('hashchange', route);
 
