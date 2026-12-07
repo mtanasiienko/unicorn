@@ -118,19 +118,19 @@ footer a{color:#fff}
 <noscript>Увімкніть JavaScript, щоб переглянути каталог.</noscript>
 <script>
 /* ========= НАЛАШТУВАННЯ ========= */
-// Заявки надсилаються через сервіс FormSubmit (formsubmit.co), сервер не потрібен.
-// Після першої заявки прийде лист "Activate Form" — натисніть Activate, і далі все приходитиме автоматично.
-// У тому ж листі FormSubmit дасть випадковий ключ (рядок з літер і цифр). Впишіть його у FORM_KEY —
-// тоді адреса пошти взагалі зникне з роботи сторінки. Поки ключа немає, адреса зберігається закодованою.
-const FORM_KEY = '';
-const FORM_TARGET = FORM_KEY || ['moc.liamg','@','okneiisanatm'].map(s=>s.split('').reverse().join('')).reverse().join('');
-const FORM_ENDPOINT = 'https://formsubmit.co/ajax/' + FORM_TARGET;
+// Заявки, каталог і спільний рейтинг зберігаються в Supabase (проєкт Zlit).
+// SUPABASE_KEY — publishable key (sb_publishable_...): він публічний за задумом, дані захищає Row Level Security.
+// Модерація: Supabase → Table Editor → startups → змініть status з pending на approved, і стартап з'явиться в каталозі.
+const SUPABASE_URL = 'https://mjdamwkevwkqtlfukcev.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_MFj3gamJaAkWxVfnmhdpfA_kDoy5gNx';
+// Демо-стартапи показуються, поки реальних схвалених менше за це число. 0 — ніколи не показувати.
+const SHOW_DEMO_UNTIL = 6;
 const CONTACT_EMAIL = 'hello@veritess.com';
 
 /* Схвалені стартапи каталогу. Демо-дані: замініть реальними після модерації.
    shot — URL скриншота першого екрана (напр., зі ScreenshotOne/Urlbox), logo — URL лого. Якщо порожні — показується макет-заглушка й перша літера.
    w/m/a — [перегляди, переходи, лайки] за тиждень / місяць / весь час (з вашої аналітики). */
-const STARTUPS = [
+let STARTUPS = [
   { id:'teplo', name:'Teplo', color:'#D9480F', tint:'#FFF1E8', v:1, domain:'teplo.example', site:'', shot:'', logo:'', c:'ua', founder:'Олена К.', tg:'demo_teplo', social:'https://www.linkedin.com/in/demo-teplo', days:40, growing:false, day:14, w:[96,22,18], m:[380,70,52], a:[820,150,64], uk:'Моніторинг енергоспоживання будинку: показує, де втрачається тепло і скільки можна зекономити.', en:'Home energy monitoring that shows where heat is lost and how much you can save.' },
   { id:'agrosense', name:'AgroSense', color:'#2B8A3E', tint:'#EBF7EE', v:0, domain:'agrosense.example', site:'', shot:'', logo:'', c:'ua', founder:'Андрій М.', tg:'demo_agrosense', social:'', days:25, growing:true, day:12, w:[80,25,12], m:[210,48,20], a:[260,60,22], uk:'Датчики вологості ґрунту та застосунок для фермерів, які хочуть поливати точно, а не наосліп.', en:'Soil moisture sensors and an app for farmers who want precise irrigation.' },
   { id:'ledgerly', name:'Ledgerly', color:'#1864AB', tint:'#E8F2FC', v:1, domain:'ledgerly.example', site:'', shot:'', logo:'', c:'us', founder:'Sam R.', tg:'', social:'https://x.com/demo_ledgerly', days:30, growing:false, day:6, w:[64,14,9], m:[240,40,30], a:[300,52,34], uk:'Бухгалтерія для фрилансерів: рахунки, податки й звіти в одному місці.', en:'Bookkeeping for freelancers: invoices, taxes and reports in one place.' },
@@ -186,7 +186,7 @@ okTitle:'Startup added',okText:(n,e)=>n+' will appear in the catalog after revie
 
 
 /* ========= ПОЛІТИКА КОНФІДЕНЦІЙНОСТІ ТА УМОВИ ========= */
-const UPDATED = '6 грудня 2026';
+const UPDATED = '7 грудня 2026';
 const LEGAL = {
 uk:{
 privacy:`<h2>Політика конфіденційності</h2><p style="color:#55557A;font-size:13px">Оновлено: ${UPDATED}</p>
@@ -194,14 +194,14 @@ privacy:`<h2>Політика конфіденційності</h2><p style="col
 <h3>Які дані ми збираємо</h3><ul>
 <li><b>Дані з форми «Додати стартап»:</b> назва, сайт і опис стартапу, email фаундера, ім’я, Telegram, посилання на соцмережу, країна та згода на ранній доступ.</li>
 <li><b>Технічні дані заявки:</b> мова форми, UTM-мітки, сторінка, з якої ви прийшли, і час надсилання.</li>
-<li><b>Дані у вашому браузері:</b> вибрана мова, ваші лайки й переглянуті картки зберігаються в localStorage вашого пристрою й нікуди не надсилаються.</li></ul>
+<li><b>Лайки, перегляди й переходи на сайт:</b> ми рахуємо їх анонімно, без IP-адреси чи інших даних про вас, щоб показати спільний рейтинг. Вибрана мова й позначка, які картки ви вже лайкнули, зберігаються в localStorage вашого пристрою.</li></ul>
 <h3>Навіщо</h3><ul>
 <li>Щоб перевірити стартап і опублікувати його в каталозі.</li>
 <li>Щоб написати вам про результат модерації, а якщо ви погодились — про ранній доступ до Veritess.</li>
 <li>Щоб розуміти, звідки приходять учасники, і покращувати каталог.</li></ul>
 <h3>Що стає публічним</h3><p>У каталозі публікуються назва, сайт, опис, країна, ім’я фаундера, Telegram і посилання на соцмережу, якщо ви їх вказали. Email не публікується ніколи.</p>
 <h3>Хто ще обробляє дані</h3><ul>
-<li><b>FormSubmit</b> (formsubmit.co) — пересилає заявку з форми нам на пошту.</li>
+<li><b>Supabase</b> (supabase.com) — зберігає заявки, каталог і анонімну статистику.</li>
 <li><b>GitHub Pages</b> — хостинг сторінки.</li>
 <li><b>Google Fonts</b> — шрифти; під час завантаження сторінки Google отримує вашу IP-адресу.</li></ul>
 <p>Ми не продаємо дані й не передаємо їх інвесторам без вашої окремої згоди.</p>
@@ -216,19 +216,19 @@ terms:`<h2>Умови використання</h2><p style="color:#55557A;font-
 <li>Щоб оновити або прибрати стартап, напишіть на <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</li></ul>`
 },
 en:{
-privacy:`<h2>Privacy Policy</h2><p style="color:#55557A;font-size:13px">Updated: December 6, 2026</p>
+privacy:`<h2>Privacy Policy</h2><p style="color:#55557A;font-size:13px">Updated: December 7, 2026</p>
 <p>This page explains what data the Veritess startup catalog collects, why, and how you can control it. Questions: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
 <h3>What we collect</h3><ul>
 <li><b>“Add startup” form data:</b> startup name, website and description, founder email, name, Telegram, social link, country and early-access consent.</li>
 <li><b>Technical submission data:</b> form language, UTM tags, referring page and time sent.</li>
-<li><b>Data in your browser:</b> your language, likes and viewed cards are kept in your device’s localStorage and are never sent anywhere.</li></ul>
+<li><b>Likes, views and website clicks:</b> counted anonymously, with no IP address or other data about you, to show a shared ranking. Your language and which cards you liked are kept in your device’s localStorage.</li></ul>
 <h3>Why</h3><ul>
 <li>To review your startup and list it in the catalog.</li>
 <li>To tell you about the review and, if you agreed, about early access to Veritess.</li>
 <li>To understand where members come from and improve the catalog.</li></ul>
 <h3>What becomes public</h3><p>The catalog shows the name, website, description, country, founder name, Telegram and social link, if provided. Your email is never published.</p>
 <h3>Who else processes data</h3><ul>
-<li><b>FormSubmit</b> (formsubmit.co) forwards form submissions to our inbox.</li>
+<li><b>Supabase</b> (supabase.com) stores submissions, the catalog and anonymous stats.</li>
 <li><b>GitHub Pages</b> hosts the page.</li>
 <li><b>Google Fonts</b> serves fonts; Google receives your IP address when the page loads.</li></ul>
 <p>We don’t sell data or share it with investors without your separate consent.</p>
@@ -263,8 +263,9 @@ const esc = (x) => String(x==null?'':x).replace(/[&<>"']/g, c => ({'&':'&amp;','
 const score = (a) => a[0] + a[1]*3 + a[2]*5;
 const TH = [0,25,100,300,1000];
 const stageOf = (xp) => { let s=0; TH.forEach((v,i)=>{ if(xp>=v) s=i; }); return s; };
-const xpOf = (x) => score(x.a) + (S.liked[x.id]?5:0) + (S.views[x.id]||0);
-const wScore = (x) => score(x.w) + (S.liked[x.id]?5:0);
+const own = (x, n) => x.db ? 0 : n;
+const xpOf = (x) => score(x.a) + own(x, S.liked[x.id]?5:0) + own(x, S.views[x.id]||0);
+const wScore = (x) => score(x.w) + own(x, S.liked[x.id]?5:0);
 const track = (name, props) => { try { if (window.posthog) posthog.capture(name, props); if (window.gtag) gtag('event', name, props); (window.dataLayer=window.dataLayer||[]).push(Object.assign({event:name}, props)); } catch(e){} };
 const siteUrl = (x) => { const base = x.site || ('https://'+x.domain+'/'); return base + (base.includes('?')?'&':'?') + 'utm_source=veritess_catalog&utm_medium=card&utm_campaign=' + x.id; };
 const arrow = (c) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>`;
@@ -303,7 +304,7 @@ function info(x, weekRanks){
   return { x, xp, s, wr, liked, badges,
     stageName:L.stages[s], stageNext: s===4?L.maxStage:L.toNext(TH[s+1]-xp, L.stages[s+1].toLowerCase()),
     pct: s===4?100:Math.round((xp-TH[s])/(TH[s+1]-TH[s])*100),
-    views: x.a[0]+(S.views[x.id]||0), likes: x.a[2]+(liked?1:0),
+    views: x.a[0]+own(x, S.views[x.id]||0), likes: x.a[2]+own(x, liked?1:0),
     country: L[x.c] + (x.founder?', '+x.founder:''), desc: x[S.lang], socials: socialsOf(x) };
 }
 function weekRanks(){ const r={}; STARTUPS.slice().sort((a,b)=>wScore(b)-wScore(a)).forEach((x,i)=>r[x.id]=i+1); return r; }
@@ -385,7 +386,7 @@ function renderGrid(){
   const L=t(), wr=weekRanks(), pk=S.period, popular=S.sort==='popular';
   const q=S.query.trim().toLowerCase(), filtering=!!q||S.country!=='all';
   let list=STARTUPS.filter(x=>(S.country==='all'||x.c===S.country)&&(!q||x.name.toLowerCase().includes(q)));
-  list = popular ? list.sort((a,b)=>(score(b[pk])+(S.liked[b.id]?5:0))-(score(a[pk])+(S.liked[a.id]?5:0))) : list.sort((a,b)=>a.days-b.days);
+  list = popular ? list.sort((a,b)=>(score(b[pk])+own(b, S.liked[b.id]?5:0))-(score(a[pk])+own(a, S.liked[a.id]?5:0))) : list.sort((a,b)=>a.days-b.days);
   const el=document.getElementById('grid');
   if (!list.length){ el.innerHTML=`<div style="background:#fff;border:1.5px dashed #B9B9DD;border-radius:6px;padding:40px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center"><p style="margin:0;font-size:17px;font-weight:700">${L.empty}</p><button type="button" data-action="clear" class="pill" style="height:46px;padding:0 20px;border:0;background:#17174A;color:#fff;font-size:15px;font-weight:700">${L.clear}</button></div>`; return; }
   el.innerHTML=`<div class="bento">${list.map((x,i)=>{
@@ -464,6 +465,34 @@ ${S.sendError?`<div role="alert" style="background:#FDECEC;color:#8C1D18;border-
 <button type="button" class="x" data-action="close" aria-label="${L.close}">${xIcon}</button>${body}</div></div>`;
 }
 
+/* ========= SUPABASE ========= */
+const sbHeaders = () => { const h={ 'apikey':SUPABASE_KEY, 'Content-Type':'application/json' }; if (SUPABASE_KEY.startsWith('eyJ')) h.Authorization='Bearer '+SUPABASE_KEY; return h; };
+const sbReady = () => SUPABASE_KEY && !SUPABASE_KEY.startsWith('__');
+const sbRpc = (fn, body) => fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn, { method:'POST', headers:sbHeaders(), body: JSON.stringify(body||{}) });
+const bump = (x, i, d) => { if (!x || !x.db) return; ['w','m','a'].forEach(k=>{ x[k][i]=Math.max(0, x[k][i]+d); }); };
+const dbTrack = (x, kind) => { if (!x || !x.db || !sbReady()) return; sbRpc('track', { p_startup:x.id, p_kind:kind }).catch(()=>{}); };
+const PALETTE = [['#D9480F','#FFF1E8'],['#2B8A3E','#EBF7EE'],['#1864AB','#E8F2FC'],['#5F3DC4','#F1EDFD'],['#C2255C','#FDECF2'],['#0B7285','#E6F6F8'],['#7048E8','#F0EDFF'],['#5C940D','#F1F8E6'],['#343A40','#EEF0F2']];
+const hashOf = (str) => { let h=0; for (const ch of str) h=(h*31+ch.charCodeAt(0))|0; return Math.abs(h); };
+function fromRow(r){
+  const pal=PALETTE[hashOf(r.id)%PALETTE.length], site=/^https?:\/\//i.test(r.site)?r.site:'https://'+r.site;
+  let domain=r.site; try { domain=new URL(site).hostname.replace(/^www\./,''); } catch(e){}
+  return { id:r.id, db:true, name:r.name, color:r.color||pal[0], tint:r.tint||pal[1], v:hashOf(r.id)%2, domain, site, shot:r.shot||'', logo:r.logo||'',
+    c:r.country||'other', founder:r.founder_name||'', tg:(r.telegram||'').replace(/^@/,''), social:r.social||'',
+    days:Math.max(0, Math.floor((Date.now()-new Date(r.created_at))/864e5)), growing: r.v_w*2 > r.v_m && r.v_m>=10, day: Math.round(r.v_w/7),
+    w:[r.v_w,r.c_w,r.l_w], m:[r.v_m,r.c_m,r.l_m], a:[r.v_a,r.c_a,r.l_a], uk:r.description, en:r.description };
+}
+async function loadCatalog(){
+  if (!sbReady()) return;
+  try {
+    const r = await sbRpc('get_catalog'); if (!r.ok) throw new Error(r.status);
+    const real = (await r.json()).map(fromRow);
+    if (!real.length) return;
+    const demo = real.length < SHOW_DEMO_UNTIL ? STARTUPS.filter(x=>!x.db) : [];
+    STARTUPS = real.concat(demo);
+    const y=window.scrollY, open=S.openId; renderApp(); window.scrollTo(0,y); S.openId=null; if (open) route(); else renderModal();
+  } catch(e) { console.warn('Catalog load failed', e); }
+}
+
 /* ========= ФОРМА ========= */
 function readForm(){ const f=document.getElementById('addForm'); if(!f) return ''; const d=new FormData(f);
   ['name','site','desc','email','founder','tg','social','country'].forEach(k=>S.form[k]=(d.get(k)||'').toString()); S.form.early=!!d.get('early'); return d.get('_honey'); }
@@ -479,23 +508,17 @@ async function submitForm(){
   if (Object.keys(e).length){ renderModal(); const bad=document.getElementById('f-'+Object.keys(e)[0]); if(bad) bad.focus(); return; }
   if (honey) { S.submitted=true; renderModal(); return; }
   S.sending=true; renderModal();
-  const F=S.form, U=T.uk, p=new URLSearchParams(location.search);
-  const payload = {
-    _subject: 'Новий стартап у каталозі: ' + F.name.trim(),
-    _template: 'table', _captcha: 'false', _replyto: F.email.trim(),
-    'Назва стартапу': F.name.trim(), 'Сайт': F.site.trim(), 'Що робить': F.desc.trim(),
-    'Email фаундера': F.email.trim(), 'Ім’я фаундера': F.founder.trim() || '—',
-    'Telegram': F.tg.trim() || '—', 'Соцмережа': F.social.trim() || '—',
-    'Країна': F.country ? U[F.country] : '—', 'Ранній доступ до Veritess': F.early ? 'так' : 'ні',
-    'Мова форми': S.lang.toUpperCase(),
-    'UTM': ['utm_source','utm_medium','utm_campaign'].map(k=>p.get(k)).filter(Boolean).join(' / ') || '—',
-    'Звідки прийшов': document.referrer || '—',
-    'Час (Київ)': new Date().toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' })
+  const F=S.form, p=new URLSearchParams(location.search);
+  const row = {
+    name: F.name.trim(), site: F.site.trim(), description: F.desc.trim(), founder_email: F.email.trim(),
+    founder_name: F.founder.trim() || null, telegram: F.tg.trim() || null, social: F.social.trim() || null,
+    country: F.country || null, early_access: !!F.early,
+    meta: { lang: S.lang, utm: ['utm_source','utm_medium','utm_campaign'].map(k=>p.get(k)).filter(Boolean).join(' / ') || null, referrer: document.referrer || null }
   };
   try {
-    const r = await fetch(FORM_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(payload) });
-    const j = await r.json().catch(()=>({}));
-    if (!r.ok || j.success === 'false' || j.success === false) throw new Error(j.message || r.status);
+    if (!sbReady()) throw new Error('Supabase key is not set');
+    const r = await fetch(SUPABASE_URL+'/rest/v1/startups', { method:'POST', headers:Object.assign(sbHeaders(), { 'Prefer':'return=minimal' }), body: JSON.stringify(row) });
+    if (!r.ok) throw new Error(r.status+' '+(await r.text().catch(()=>'')));
     S.submitted=true; track('form_submitted', { lang:S.lang, country:F.country, early_access:F.early });
   } catch(err) { S.sendError=true; console.warn('Form send failed', err); }
   S.sending=false; renderModal();
@@ -508,7 +531,7 @@ function route(){
     const id=m[1];
     if (S.openId!==id && STARTUPS.some(x=>x.id===id)) {
       let seen=false; try{ seen=!!sessionStorage.getItem('seen_'+id); sessionStorage.setItem('seen_'+id,'1'); }catch(e){}
-      if (!seen){ S.views[id]=(S.views[id]||0)+1; store.set('views',S.views); }
+      if (!seen){ const x=STARTUPS.find(s=>s.id===id); if (x && x.db){ bump(x,0,1); dbTrack(x,'view'); } else { S.views[id]=(S.views[id]||0)+1; store.set('views',S.views); } }
       track('startup_card_opened',{startup_slug:id});
     }
     S.openId=id; S.page=null; S.formOpen=false; S.shared=false;
@@ -531,6 +554,7 @@ document.addEventListener('click', (ev)=>{
   if (d.open){ ev.preventDefault(); go('#/startup/'+d.open); return; }
   if (d.like){ const id=d.like, x=STARTUPS.find(s=>s.id===id), before=stageOf(xpOf(x));
     if (S.liked[id]) delete S.liked[id]; else S.liked[id]=true; store.set('liked',S.liked);
+    if (x.db){ bump(x,2,S.liked[id]?1:-1); dbTrack(x, S.liked[id]?'like':'unlike'); }
     track(S.liked[id]?'startup_liked':'startup_unliked',{startup_slug:id});
     const after=stageOf(xpOf(x)); S.levelUp = after>before ? t().levelUp+' '+t().stages[after].toLowerCase()+'.' : null;
     const y=window.scrollY; renderApp(); window.scrollTo(0,y); if(S.openId) renderModal(); return; }
@@ -538,7 +562,7 @@ document.addEventListener('click', (ev)=>{
   if (d.sort){ S.sort=d.sort; document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sort===S.sort)); document.getElementById('periods').hidden=S.sort!=='popular'; renderGrid(); return; }
   if (d.period){ S.period=d.period; document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.period===S.period)); renderGrid(); track('top_period_switched',{period:S.period}); return; }
   if (d.nav){ S.nav=d.nav; document.querySelectorAll('[data-nav]').forEach(a=>{ if(a.dataset.nav===S.nav) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); return; }
-  if (d.visit){ track('startup_website_clicked',{startup_slug:d.visit}); return; }
+  if (d.visit){ const x=STARTUPS.find(s=>s.id===d.visit); if (x && x.db){ bump(x,1,1); dbTrack(x,'click'); } track('startup_website_clicked',{startup_slug:d.visit}); return; }
   if (d.social){ track('founder_social_clicked',{startup_slug:d.social}); return; }
   if (d.action==='open-form'){ go('#/add'); return; }
   if (d.action==='clear'){ S.query=''; S.country='all'; document.getElementById('search').value=''; document.getElementById('cf').value='all'; renderGrid(); return; }
@@ -553,7 +577,7 @@ document.addEventListener('submit', (ev)=>{ if (ev.target.id==='addForm'){ ev.pr
 document.addEventListener('keydown', (ev)=>{ if (ev.key==='Escape' && (S.openId||S.page||S.formOpen)) closeModal(); });
 window.addEventListener('hashchange', route);
 
-renderApp(); route();
+renderApp(); route(); loadCatalog();
 </script>
 </body>
 </html>
