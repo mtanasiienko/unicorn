@@ -10,4 +10,24 @@
     <xhtml:link rel="alternate" hreflang="uk" href="https://zlit.io/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://zlit.io/en/"/>
   </url>
+  <url>
+    <loc>https://zlit.io/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://zlit.io/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://zlit.io/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://zlit.io/en/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://zlit.io/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://zlit.io/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://zlit.io/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://zlit.io/terms/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://zlit.io/en/terms/"/>
+  </url>
+  <url>
+    <loc>https://zlit.io/en/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://zlit.io/terms/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://zlit.io/en/terms/"/>
+  </url>
 </urlset>
