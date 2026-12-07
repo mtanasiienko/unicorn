@@ -6,7 +6,6 @@ How it works:
 - Founders submit a startup through the "Add startup" form. No sign-up is needed. Review takes up to 2 business days.
 - Each startup card has a mascot that grows from an egg to a unicorn as the startup collects XP: a card view gives 1 XP, a website visit 3 XP, a like 5 XP.
 - A weekly ranking highlights the most noticed startups; the week's number one gets a large card.
-- Coming for catalog members: fractional CMO and CFO analytics, pitch preparation, and introductions to angel investors with the founder's consent.
 
 ## Pages
 
