@@ -481,17 +481,29 @@ function fromRow(r){
     days:Math.max(0, Math.floor((Date.now()-new Date(r.created_at))/864e5)), growing: r.v_w*2 > r.v_m && r.v_m>=10, day: Math.round(r.v_w/7),
     w:[r.v_w,r.c_w,r.l_w], m:[r.v_m,r.c_m,r.l_m], a:[r.v_a,r.c_a,r.l_a], uk:r.description, en:r.description };
 }
+const DEMO = STARTUPS.slice();
+const REFRESH_SECONDS = 45; // як часто оновлювати рейтинг, поки сторінка відкрита
+let catalogSig = '';
 async function loadCatalog(){
   if (!sbReady()) return;
   try {
     const r = await sbRpc('get_catalog'); if (!r.ok) throw new Error(r.status);
     const real = (await r.json()).map(fromRow);
-    if (!real.length) return;
-    const demo = real.length < SHOW_DEMO_UNTIL ? STARTUPS.filter(x=>!x.db) : [];
-    STARTUPS = real.concat(demo);
-    const y=window.scrollY, open=S.openId; renderApp(); window.scrollTo(0,y); S.openId=null; if (open) route(); else renderModal();
+    const sig = JSON.stringify(real.map(x=>[x.id,x.w,x.m,x.a]));
+    if (sig === catalogSig) return;
+    const first = !catalogSig; catalogSig = sig;
+    if (first && !real.length) return;
+    const prev = STARTUPS, open = S.openId;
+    const openBefore = open && prev.find(x=>x.id===open), openMissing = open && !openBefore;
+    STARTUPS = real.concat(real.length < SHOW_DEMO_UNTIL ? DEMO : []);
+    const typing = document.activeElement && document.activeElement.id==='search';
+    if (typing) renderGrid(); else { const y=window.scrollY; renderApp(); window.scrollTo(0,y); }
+    if (openMissing) { S.openId=null; route(); }
+    else if (open && !S.formOpen && !S.page) { const now=STARTUPS.find(x=>x.id===open); if (!now || JSON.stringify([now.w,now.a])!==JSON.stringify([openBefore.w,openBefore.a])) renderModal(); }
   } catch(e) { console.warn('Catalog load failed', e); }
 }
+setInterval(()=>{ if (!document.hidden) loadCatalog(); }, REFRESH_SECONDS*1000);
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) loadCatalog(); });
 
 /* ========= ФОРМА ========= */
 function readForm(){ const f=document.getElementById('addForm'); if(!f) return ''; const d=new FormData(f);
