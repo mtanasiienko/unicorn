@@ -385,7 +385,7 @@ header{padding:0 10px}
 
 <footer><div class="wrap" style="padding-top:28px;padding-bottom:28px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;font-size:14px">
 <img src="/assets/zlit-logo-on-dark.svg" alt="Zlit" width="57" height="26" style="display:block;height:26px;width:auto"><span>Каталог стартапів від Zlit</span>
-<a href="#/privacy" style="margin-left:auto">Privacy Policy</a><a href="#/terms">Terms</a><a href="mailto:hello@veritess.com">hello@veritess.com</a>
+<a href="/privacy/" style="margin-left:auto">Privacy Policy</a><a href="/terms/">Terms</a><a href="mailto:hello@veritess.com">hello@veritess.com</a>
 </div></footer>
 <!-- seo:app:end --></div>
 <div id="modal"></div>
@@ -541,6 +541,8 @@ const S = {
 const emptyForm = () => ({ name:'', site:'', desc:'', email:'', founder:'', tg:'', social:'', country: S.lang==='uk'?'ua':'', early:false });
 S.form = emptyForm();
 const t = () => T[S.lang];
+// Політика й умови — окремі сторінки /privacy/, /terms/ та /en/... (генерує tools/prerender.mjs з LEGAL).
+const legalUrl = (page) => (S.lang==='en'?'/en/':'/') + page + '/';
 
 /* ========= ДОПОМІЖНІ ========= */
 const esc = (x) => String(x==null?'':x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -661,7 +663,7 @@ ${L.faq.map(([q,a])=>`<details><summary>${q}</summary><p style="margin:10px 0 0;
 
 <footer><div class="wrap" style="padding-top:28px;padding-bottom:28px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;font-size:14px">
 <img src="/assets/zlit-logo-on-dark.svg" alt="Zlit" width="57" height="26" style="display:block;height:26px;width:auto"><span>${L.footerNote}</span>
-<a href="#/privacy" style="margin-left:auto">Privacy Policy</a><a href="#/terms">Terms</a><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
+<a href="${legalUrl('privacy')}" style="margin-left:auto">Privacy Policy</a><a href="${legalUrl('terms')}">Terms</a><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
 </div></footer>`;
   renderGrid();
 }
@@ -694,11 +696,6 @@ ${shotHTML(x,big)}${logoHTML(x,big?60:44,18)}</div>
 
 function renderModal(){
   const L=t(), m=document.getElementById('modal');
-  if (S.page && LEGAL[S.lang][S.page]){
-    m.innerHTML=`<div class="overlay" data-action="close"><div class="dialog legal" role="dialog" aria-modal="true" aria-label="${S.page==='privacy'?'Privacy Policy':'Terms'}" style="max-width:680px;padding:28px 32px">
-<button type="button" class="x" data-action="close" aria-label="${t().close}">${xIcon}</button>${LEGAL[S.lang][S.page]}</div></div>`;
-    m.querySelector('.x').focus(); return;
-  }
   if (S.formOpen){ m.innerHTML = formHTML(); const first=m.querySelector('.in, .primary'); if(first) first.focus(); return; }
   if (S.openId){
     const x=STARTUPS.find(s=>s.id===S.openId); if(!x){ m.innerHTML=''; return; }
@@ -744,7 +741,7 @@ ${fld('name',L.fName,'','text',L.phName,60)}${fld('site',L.fSite,'','text',L.phS
 <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="sr" aria-hidden="true">
 ${S.sendError?`<div role="alert" style="background:#FDECEC;color:#8C1D18;border-radius:10px;padding:12px 14px;font-size:14px;font-weight:600">${esc(L.errSend)}</div>`:''}
 <button type="submit" class="primary" ${S.sending?'disabled':''}>${S.sending?L.sending:L.submit}<span class="icon-circle" style="width:44px;height:44px;background:#FFC93C">${plus('#17174A')}</span></button>
-<p style="margin:0;font-size:12px;line-height:1.5;color:#55557A">${L.legal} <a href="#/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p></form>`;
+<p style="margin:0;font-size:12px;line-height:1.5;color:#55557A">${L.legal} <a href="${legalUrl('privacy')}" target="_blank" rel="noopener">Privacy Policy</a>.</p></form>`;
   return `<div class="overlay" data-action="close"><div class="dialog" role="dialog" aria-modal="true" aria-label="${L.formTitle}" style="max-width:480px;padding:28px;border-top:8px solid #FFC93C">
 <button type="button" class="x" data-action="close" aria-label="${L.close}">${xIcon}</button>${body}</div></div>`;
 }
@@ -831,7 +828,7 @@ function route(){
       track('startup_card_opened',{startup_slug:id});
     }
     S.openId=id; S.page=null; S.formOpen=false; S.shared=false;
-  } else if (h==='#/privacy'||h==='#/terms') { readForm(); S.page=h.slice(2); S.openId=null; S.formOpen=false;
+  } else if (h==='#/privacy'||h==='#/terms') { location.replace(legalUrl(h.slice(2))); return; // старі посилання ведуть на нові сторінки
   } else if (h==='#/add') { S.page=null; if(!S.formOpen && !S.submitted) track('form_started',{lang:S.lang}); S.formOpen=true; S.openId=null; }
   else if (h.startsWith('#/') || h==='') { S.openId=null; S.page=null; S.formOpen=false; S.levelUp=null; if (S.submitted){ S.submitted=false; S.errors={}; S.form=emptyForm(); } }
   else return; // звичайні якорі (#catalog, #faq) — просто прокрутка
