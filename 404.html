@@ -98,6 +98,28 @@ header{position:sticky;top:12px;z-index:30;max-width:1360px;margin:12px auto 0;p
 .logo.has-img{background:#fff !important}
 .bar6{height:6px;background:var(--lilac);border-radius:99px;overflow:hidden}
 .bar6 i{display:block;height:100%;background:var(--blue);border-radius:99px}
+/* Гейміфікація: кільце прогресу навколо маскота, шкала з 5 стадій, ачівки, level-up */
+.ring{width:var(--sz);height:var(--sz);border-radius:50%;background:conic-gradient(var(--blue) calc(var(--p)*1%),var(--lilac) 0);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ring>span{width:calc(100% - var(--rw,8px));height:calc(100% - var(--rw,8px));border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.track{display:flex;align-items:center;gap:3px;height:12px}
+.track b{width:8px;height:8px;border-radius:50%;background:var(--lilac);flex-shrink:0}
+.track b.on{background:var(--blue)}
+.track b.cur{width:12px;height:12px;background:#fff;border:3px solid var(--blue);box-sizing:border-box}
+.track i{flex:1;height:4px;border-radius:2px;background:var(--lilac)}
+.track i.on{background:var(--blue)}
+.track i.part{background:linear-gradient(90deg,var(--blue) var(--p),var(--lilac) var(--p))}
+.stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ach{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ach li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;line-height:1.25;font-weight:600}
+.ach .ic{width:48px;height:48px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.ach li.lock{color:var(--muted);font-weight:500}
+.ach li.lock .ic{background:#F2F2F6;border:2px dashed #A9AAC0}
+.ach .hint{display:block;font-size:11px;font-weight:600;color:var(--blue)}
+.lvlup{background:var(--ink);color:#fff;border-radius:16px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:pop .45s ease-out}
+.lvlup .ring{--p:100;background:var(--yolk)}
+.lvlup .ring>span{background:#2A2A5C}
+.lvlup a{height:46px;padding:0 22px;border-radius:999px;background:var(--yolk);color:var(--ink);font-weight:700;font-size:15px;display:flex;align-items:center;text-decoration:none}
+@keyframes pop{0%{transform:scale(.92);opacity:0}70%{transform:scale(1.02);opacity:1}100%{transform:none}}
 .foot{display:flex;align-items:center;gap:6px;padding:8px 12px 12px;flex-wrap:wrap}
 .soc{width:40px;height:40px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;font-size:14px}
 .like{display:flex;align-items:center;gap:6px;height:40px;min-width:44px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:14px;font-weight:700}
@@ -185,6 +207,10 @@ footer a{color:#fff}
 }
 @media (max-width:560px){
 header{padding:0 10px}
+.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stage-box .ring{--sz:64px !important}
+.stage-box .ring svg{width:40px;height:40px}
+.ach{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
 .brand-sub,.cta-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cta{padding:0 5px;gap:0}
 .bar{padding-left:16px}
