@@ -102,6 +102,9 @@ header{position:sticky;top:12px;z-index:30;max-width:1360px;margin:12px auto 0;p
 .badge{font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;box-shadow:0 1px 0 rgba(23,23,74,.12)}
 .logo{position:absolute;left:12px;bottom:0;transform:translateY(50%);z-index:2;border-radius:12px;color:#fff;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-weight:800;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:cover}
+.logo .fav{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:16%;object-fit:contain;background:#fff;opacity:0;transition:opacity .2s}
+.logo .fav.ok{opacity:1;transition:none}
+.logo:has(.fav.ok){background:#fff!important;box-shadow:0 1px 4px rgba(23,23,74,.18)}
 .bar6{height:6px;background:var(--lilac);border-radius:99px;overflow:hidden}
 .bar6 i{display:block;height:100%;background:var(--blue);border-radius:99px}
 .foot{display:flex;align-items:center;gap:6px;padding:8px 12px 12px;flex-wrap:wrap}
@@ -635,7 +638,15 @@ function shotHTML(x, big){
 <div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:${x.color}"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
 <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:${bh}px;background:#17174A"></span><span style="width:55%;height:${bh}px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:${x.color};margin-top:4px"></span></div>${x.v?`<span style="width:38%;aspect-ratio:4/3;border-radius:6px;background:${x.color};opacity:.85"></span>`:''}</div></div>`;
 }
-const logoHTML = (x, size, fs, left) => `<span class="logo" style="left:${left||12}px;width:${size}px;height:${size}px;background:${x.color};font-size:${fs}px">${x.logo?`<img src="${esc(x.logo)}" alt="">`:esc(x.name.charAt(0))}</span>`;
+// Фавікон сайту стартапу (через сервіс фавіконок Google). Поки він вантажиться або якщо його немає — показується перша літера.
+const FAV_OK = new Set(), FAV_BAD = new Set();
+const favUrl = (d) => (!d || /\.(example|test|invalid|localhost)$/i.test(d) || FAV_BAD.has(d)) ? '' : 'https://www.google.com/s2/favicons?domain='+encodeURIComponent(d)+'&sz=128';
+const logoHTML = (x, size, fs, left) => { const fu = x.logo ? '' : favUrl(x.domain);
+  return `<span class="logo" style="left:${left||12}px;width:${size}px;height:${size}px;background:${x.color};font-size:${fs}px">${x.logo?`<img src="${esc(x.logo)}" alt="">`:esc(x.name.charAt(0))+(fu?`<img class="fav${FAV_OK.has(x.domain)?' ok':''}" src="${esc(fu)}" data-fav="${esc(x.domain)}" alt="" referrerpolicy="no-referrer">`:'')}</span>`; };
+// Google віддає сіру «глобус»-іконку 16×16, якщо в сайту немає фавікона, — тоді лишаємо літеру.
+const favDone = (img, ok) => { const d=img.dataset.fav; if (ok){ FAV_OK.add(d); img.classList.add('ok'); } else { FAV_BAD.add(d); img.remove(); } };
+document.addEventListener('load', (ev)=>{ const t=ev.target; if (t.dataset && t.dataset.fav!==undefined) favDone(t, t.naturalWidth>16); }, true);
+document.addEventListener('error', (ev)=>{ const t=ev.target; if (t.dataset && t.dataset.fav!==undefined) favDone(t, false); }, true);
 
 /* ========= РЕНДЕР ========= */
 function renderApp(){
