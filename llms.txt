@@ -1,6 +1,6 @@
 # Zlit
 
-> Zlit (zlit.io) is a catalog of early-stage Ukrainian startups. Founders list a project for free in about a minute; investors and business angels use the catalog to discover new teams. The site is bilingual: Ukrainian at https://zlit.io/ and English at https://zlit.io/en/.
+> Zlit (zlit.io) is an international catalog of early-stage startups. Founders from any country list a project for free in about a minute; investors and business angels use the catalog to discover new teams. The site is bilingual: Ukrainian at https://zlit.io/ and English at https://zlit.io/en/.
 
 How it works:
 - Founders submit a startup through the "Add startup" form. No sign-up is needed. Review takes up to 2 business days.
@@ -9,7 +9,7 @@ How it works:
 
 ## Pages
 
-- [Startup catalog (Ukrainian)](https://zlit.io/): catalog, how mascots grow, FAQ
+- [Startup catalog (Ukrainian-language version)](https://zlit.io/): catalog, how mascots grow, FAQ
 - [Startup catalog (English)](https://zlit.io/en/): the same page in English
 - [Privacy Policy](https://zlit.io/en/privacy/): what data the catalog collects and why
 - [Terms of Use](https://zlit.io/en/terms/): rules for listing a startup

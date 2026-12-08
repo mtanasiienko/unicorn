@@ -49,7 +49,7 @@ const jsonLd = (obj) => `<script type="application/ld+json">${JSON.stringify(obj
 
 function headBlock(lang, L, ctx) {
   const url = SITE + LANGS[lang].path;
-  const img = `${SITE}/assets/og-image.jpg`;
+  const img = `${SITE}/assets/og-image.jpg?v=2`;
   return [
     `<title>${text(L.docTitle)}</title>`,
     `<meta name="description" content="${attr(L.metaDesc)}">`,
