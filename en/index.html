@@ -106,6 +106,14 @@ header{position:sticky;top:12px;z-index:30;max-width:1360px;margin:12px auto 0;p
 .logo .fav{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:16%;object-fit:contain;background:#fff;opacity:0;transition:opacity .2s}
 .logo .fav.ok{opacity:1;transition:none}
 .logo:has(.fav.ok){background:#fff!important;box-shadow:0 1px 4px rgba(23,23,74,.18)}
+.poster{position:absolute;inset:0;border-radius:12px;overflow:hidden;background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.15)),radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.4px);background-size:auto,14px 14px}
+.poster .dom{position:absolute;top:10px;left:12px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff}
+.poster p{position:absolute;left:16px;right:16px;bottom:28px;margin:0;color:#fff;font-family:var(--head);font-weight:800;font-size:17px;line-height:1.18;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:break-word}
+.poster.nb p{right:34%}
+.card.big .poster p{left:28px;right:28px;bottom:44px;font-size:30px;-webkit-line-clamp:4}
+.dialog .poster{border-radius:16px 16px 0 0}
+.dialog .poster p{left:28px;right:28px;bottom:52px;font-size:26px;-webkit-line-clamp:5}
+.card .shot:has(.poster) .badges{top:10px}
 .bar6{height:6px;background:var(--lilac);border-radius:99px;overflow:hidden}
 .bar6 i{display:block;height:100%;background:var(--blue);border-radius:99px}
 .foot{display:flex;align-items:center;gap:6px;padding:8px 12px 12px;flex-wrap:wrap}
@@ -167,6 +175,8 @@ footer a{color:#fff}
 .bento > article{grid-row:auto !important;grid-column:span 1 !important}
 .bento > article.big{grid-column:span 2 !important}
 .card.big .shot{flex:0 0 240px !important}
+.card.big .poster p{font-size:24px;-webkit-line-clamp:3}
+.card.big .poster.nb p{right:30%}
 .podium-wrap{display:flex;flex-wrap:wrap;gap:12px}
 .podium-wrap > :first-child{flex:1 1 100%}
 .float-a,.float-b{position:static;flex:1 1 240px;width:auto}
@@ -187,6 +197,9 @@ footer a{color:#fff}
 .bento{grid-template-columns:minmax(0,1fr)}
 .bento > article.big{grid-column:span 1 !important}
 .card.big .shot{flex-basis:200px !important}
+.card.big .poster p{left:16px;bottom:36px;font-size:19px;-webkit-line-clamp:4}
+.dialog .poster p{left:20px;right:20px;font-size:21px}
+.card.big .poster.nb p{right:34%}
 }
 @media (max-width:560px){
 header{padding:0 10px}
@@ -246,12 +259,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="teplo" aria-label="Open card: Teplo">
 <div class="shot" style="flex:1 1 auto;background:#FFF1E8">
 <div class="badges"><span class="badge" style="background:#FFC93C;color:#17174A">#1 this week</span><span class="badge" style="background:#FFE4D6;color:#8A2E00">Hot: 14 today</span></div>
-<div class="urlbar">teplo.example</div><div class="mock" style="padding:22px 28px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#D9480F"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:12px;background:#17174A"></span><span style="width:55%;height:12px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#D9480F;margin-top:4px"></span></div><span style="width:38%;aspect-ratio:4/3;border-radius:6px;background:#D9480F;opacity:.85"></span></div></div><span class="logo" style="left:12px;width:60px;height:60px;background:#D9480F;font-size:18px">T</span></div>
-<div style="padding:40px 22px 14px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
+<div class="poster nb" style="background-color:#D9480F"><span class="dom">teplo.example</span><p>Home energy monitoring that shows where heat is lost and how much you can save.</p></div><span class="logo" style="left:12px;width:60px;height:60px;background:#D9480F;font-size:18px">T</span></div>
+<div style="padding:40px 22px 14px;display:flex;flex-direction:column;gap:6px;flex:0 0 auto;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:24px">Teplo</span><span style="font-size:13px;color:#55557A">Ukraine, Олена К.</span><span style="margin-left:auto;font-size:13px;color:#55557A">820 views</span></div>
-<p style="margin:0;font-size:16px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3">Home energy monitoring that shows where heat is lost and how much you can save.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#D9480F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Unicorn" style="flex-shrink:0"><g transform="translate(24 46) scale(1) translate(-24 -46)"><path d="M16 46V33c0-8 4-15 11-18l2-6 3 6c5 2 8 7 8 12l-2 3-5-1-4 4v13"></path><path d="M27 15c-5 2-8 7-9 13"></path><circle cx="31" cy="21" r="1.2" fill="#D9480F"></circle><path d="M30 9l5-9" stroke="#E0A800" stroke-width="3"></path></g></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Unicorn</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">final stage</span></div><div class="bar6" style="margin-top:5px"><i style="width:100%"></i></div></div></div>
 </div></button>
@@ -262,12 +273,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="agrosense" aria-label="Open card: AgroSense">
 <div class="shot" style="flex:0 0 132px;background:#EBF7EE">
 <div class="badges"><span class="badge" style="background:#FFC93C;color:#17174A">#2 this week</span><span class="badge" style="background:#FFE4D6;color:#8A2E00">Hot: 12 today</span><span class="badge" style="background:#DDF5E5;color:#14532D">Rising</span></div>
-<div class="urlbar">agrosense.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#2B8A3E"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#2B8A3E;margin-top:4px"></span></div></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#2B8A3E;font-size:18px">A</span></div>
+<div class="poster nb" style="background-color:#2B8A3E"><span class="dom">agrosense.example</span><p>Soil moisture sensors and an app for farmers who want precise irrigation.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#2B8A3E;font-size:18px">A</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">AgroSense</span><span style="font-size:13px;color:#55557A">Ukraine, Андрій М.</span><span style="margin-left:auto;font-size:13px;color:#55557A">260 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Soil moisture sensors and an app for farmers who want precise irrigation.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#2B8A3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Horse" style="flex-shrink:0"><g transform="translate(24 46) scale(0.9) translate(-24 -46)"><path d="M16 46V33c0-8 4-15 11-18l2-6 3 6c5 2 8 7 8 12l-2 3-5-1-4 4v13"></path><path d="M27 15c-5 2-8 7-9 13"></path><circle cx="31" cy="21" r="1.2" fill="#2B8A3E"></circle></g></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Horse</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">450 XP to unicorn</span></div><div class="bar6" style="margin-top:5px"><i style="width:36%"></i></div></div></div>
 </div></button>
@@ -278,12 +287,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="ledgerly" aria-label="Open card: Ledgerly">
 <div class="shot" style="flex:0 0 132px;background:#E8F2FC">
 <div class="badges"><span class="badge" style="background:#FFC93C;color:#17174A">#3 this week</span></div>
-<div class="urlbar">ledgerly.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#1864AB"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#1864AB;margin-top:4px"></span></div><span style="width:38%;aspect-ratio:4/3;border-radius:6px;background:#1864AB;opacity:.85"></span></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#1864AB;font-size:18px">L</span></div>
+<div class="poster" style="background-color:#1864AB"><span class="dom">ledgerly.example</span><p>Bookkeeping for freelancers: invoices, taxes and reports in one place.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#1864AB;font-size:18px">L</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">Ledgerly</span><span style="font-size:13px;color:#55557A">USA, Sam R.</span><span style="margin-left:auto;font-size:13px;color:#55557A">300 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Bookkeeping for freelancers: invoices, taxes and reports in one place.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#1864AB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Horse" style="flex-shrink:0"><g transform="translate(24 46) scale(0.9) translate(-24 -46)"><path d="M16 46V33c0-8 4-15 11-18l2-6 3 6c5 2 8 7 8 12l-2 3-5-1-4 4v13"></path><path d="M27 15c-5 2-8 7-9 13"></path><circle cx="31" cy="21" r="1.2" fill="#1864AB"></circle></g></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Horse</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">374 XP to unicorn</span></div><div class="bar6" style="margin-top:5px"><i style="width:47%"></i></div></div></div>
 </div></button>
@@ -294,12 +301,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="hrono" aria-label="Open card: Hrono">
 <div class="shot" style="flex:0 0 132px;background:#F1EDFD">
 <div class="badges"><span class="badge" style="background:#DDF5E5;color:#14532D">Rising</span></div>
-<div class="urlbar">hrono.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#5F3DC4"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#5F3DC4;margin-top:4px"></span></div></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#5F3DC4;font-size:18px">H</span></div>
+<div class="poster" style="background-color:#5F3DC4"><span class="dom">hrono.example</span><p>Online booking and reminders for private clinics — fewer missed visits.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#5F3DC4;font-size:18px">H</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">Hrono</span><span style="font-size:13px;color:#55557A">Ukraine, Ірина Д.</span><span style="margin-left:auto;font-size:13px;color:#55557A">130 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Online booking and reminders for private clinics — fewer missed visits.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#5F3DC4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Pony" style="flex-shrink:0"><g transform="translate(24 46) scale(0.75) translate(-24 -46)"><path d="M16 46V33c0-8 4-15 11-18l2-6 3 6c5 2 8 7 8 12l-2 3-5-1-4 4v13"></path><path d="M27 15c-5 2-8 7-9 13"></path><circle cx="31" cy="21" r="1.2" fill="#5F3DC4"></circle></g></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Pony</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">23 XP to horse</span></div><div class="bar6" style="margin-top:5px"><i style="width:89%"></i></div></div></div>
 </div></button>
@@ -310,12 +315,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="polyglot" aria-label="Open card: Polyglot Kids">
 <div class="shot" style="flex:0 0 132px;background:#FDECF2">
 <div class="badges"></div>
-<div class="urlbar">polyglotkids.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#C2255C"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#C2255C;margin-top:4px"></span></div><span style="width:38%;aspect-ratio:4/3;border-radius:6px;background:#C2255C;opacity:.85"></span></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#C2255C;font-size:18px">P</span></div>
+<div class="poster" style="background-color:#C2255C"><span class="dom">polyglotkids.example</span><p>Language games for kids aged 5–9 with a voice coach.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#C2255C;font-size:18px">P</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">Polyglot Kids</span><span style="font-size:13px;color:#55557A">Europe, Marta L.</span><span style="margin-left:auto;font-size:13px;color:#55557A">70 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Language games for kids aged 5–9 with a voice coach.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#C2255C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Pony" style="flex-shrink:0"><g transform="translate(24 46) scale(0.75) translate(-24 -46)"><path d="M16 46V33c0-8 4-15 11-18l2-6 3 6c5 2 8 7 8 12l-2 3-5-1-4 4v13"></path><path d="M27 15c-5 2-8 7-9 13"></path><circle cx="31" cy="21" r="1.2" fill="#C2255C"></circle></g></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Pony</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">154 XP to horse</span></div><div class="bar6" style="margin-top:5px"><i style="width:23%"></i></div></div></div>
 </div></button>
@@ -326,12 +329,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="lystok" aria-label="Open card: Lystok">
 <div class="shot" style="flex:0 0 132px;background:#E6F6F8">
 <div class="badges"></div>
-<div class="urlbar">lystok.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#0B7285"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#0B7285;margin-top:4px"></span></div></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#0B7285;font-size:18px">L</span></div>
+<div class="poster" style="background-color:#0B7285"><span class="dom">lystok.example</span><p>E-documents and e-signatures for small businesses, without the paperwork.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#0B7285;font-size:18px">L</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">Lystok</span><span style="font-size:13px;color:#55557A">Ukraine, Тарас П.</span><span style="margin-left:auto;font-size:13px;color:#55557A">44 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">E-documents and e-signatures for small businesses, without the paperwork.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#0B7285" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Foal" style="flex-shrink:0"><g transform="translate(24 46) scale(0.62) translate(-24 -46)"><path d="M16 46V33c0-8 4-15 11-18l2-6 3 6c5 2 8 7 8 12l-2 3-5-1-4 4v13"></path><path d="M27 15c-5 2-8 7-9 13"></path><circle cx="31" cy="21" r="1.2" fill="#0B7285"></circle></g></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Foal</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">2 XP to pony</span></div><div class="bar6" style="margin-top:5px"><i style="width:97%"></i></div></div></div>
 </div></button>
@@ -342,12 +343,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="shelfie" aria-label="Open card: Shelfie">
 <div class="shot" style="flex:0 0 132px;background:#F0EDFF">
 <div class="badges"><span class="badge" style="background:#E6E6FF;color:#2424B8">New</span></div>
-<div class="urlbar">shelfie.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#7048E8"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#7048E8;margin-top:4px"></span></div><span style="width:38%;aspect-ratio:4/3;border-radius:6px;background:#7048E8;opacity:.85"></span></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#7048E8;font-size:18px">S</span></div>
+<div class="poster" style="background-color:#7048E8"><span class="dom">shelfie.example</span><p>Inventory for small shops from a photo of the shelf.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#7048E8;font-size:18px">S</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">Shelfie</span><span style="font-size:13px;color:#55557A">Europe, Jonas B.</span><span style="margin-left:auto;font-size:13px;color:#55557A">22 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Inventory for small shops from a photo of the shelf.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#7048E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Foal" style="flex-shrink:0"><g transform="translate(24 46) scale(0.62) translate(-24 -46)"><path d="M16 46V33c0-8 4-15 11-18l2-6 3 6c5 2 8 7 8 12l-2 3-5-1-4 4v13"></path><path d="M27 15c-5 2-8 7-9 13"></path><circle cx="31" cy="21" r="1.2" fill="#7048E8"></circle></g></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Foal</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">56 XP to pony</span></div><div class="bar6" style="margin-top:5px"><i style="width:25%"></i></div></div></div>
 </div></button>
@@ -358,12 +357,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="reliefy" aria-label="Open card: Reliefy">
 <div class="shot" style="flex:0 0 132px;background:#F1F8E6">
 <div class="badges"><span class="badge" style="background:#E6E6FF;color:#2424B8">New</span></div>
-<div class="urlbar">reliefy.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#5C940D"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#5C940D;margin-top:4px"></span></div></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#5C940D;font-size:18px">R</span></div>
+<div class="poster" style="background-color:#5C940D"><span class="dom">reliefy.example</span><p>Logistics for volunteer groups: requests, stock and deliveries in one table.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#5C940D;font-size:18px">R</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">Reliefy</span><span style="font-size:13px;color:#55557A">Ukraine, Софія Н.</span><span style="margin-left:auto;font-size:13px;color:#55557A">9 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Logistics for volunteer groups: requests, stock and deliveries in one table.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#5C940D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Egg" style="flex-shrink:0"><ellipse cx="24" cy="28" rx="12" ry="15"></ellipse><path d="M15 26l4-3 3 4 4-4 3 4 4-3"></path></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Egg</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">5 XP to foal</span></div><div class="bar6" style="margin-top:5px"><i style="width:80%"></i></div></div></div>
 </div></button>
@@ -374,12 +371,10 @@ header{padding:0 10px}
 <button type="button" class="card-open" data-open="metricnest" aria-label="Open card: MetricNest">
 <div class="shot" style="flex:0 0 132px;background:#EEF0F2">
 <div class="badges"><span class="badge" style="background:#E6E6FF;color:#2424B8">New</span></div>
-<div class="urlbar">metricnest.example</div><div class="mock" style="padding:12px 16px">
-<div style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#343A40"></span><span style="width:34px;height:5px;background:#17174A;opacity:.55"></span><span style="margin-left:auto;width:20px;height:4px;background:#17174A;opacity:.25"></span><span style="width:20px;height:4px;background:#17174A;opacity:.25"></span></div>
-<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="width:80%;height:7px;background:#17174A"></span><span style="width:55%;height:7px;background:#17174A"></span><span style="width:70%;height:5px;background:#17174A;opacity:.3;margin-top:4px"></span><span style="width:48px;height:14px;border-radius:999px;background:#343A40;margin-top:4px"></span></div><span style="width:38%;aspect-ratio:4/3;border-radius:6px;background:#343A40;opacity:.85"></span></div></div><span class="logo" style="left:12px;width:44px;height:44px;background:#343A40;font-size:18px">M</span></div>
+<div class="poster" style="background-color:#343A40"><span class="dom">metricnest.example</span><p>Ready-made SaaS metric dashboards from Stripe in 5 minutes.</p></div><span class="logo" style="left:12px;width:44px;height:44px;background:#343A40;font-size:18px">M</span></div>
 <div style="padding:30px 16px 10px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">MetricNest</span><span style="font-size:13px;color:#55557A">USA, Priya S.</span><span style="margin-left:auto;font-size:13px;color:#55557A">4 views</span></div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Ready-made SaaS metric dashboards from Stripe in 5 minutes.</p>
+
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px"><svg width="34" height="34" viewBox="0 -4 48 52" fill="none" stroke="#343A40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Egg" style="flex-shrink:0"><ellipse cx="24" cy="28" rx="12" ry="15"></ellipse><path d="M15 26l4-3 3 4 4-4 3 4 4-3"></path></svg>
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">Egg</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">18 XP to foal</span></div><div class="bar6" style="margin-top:5px"><i style="width:28%"></i></div></div></div>
 </div></button>
@@ -632,6 +627,8 @@ function info(x, weekRanks){
 }
 function weekRanks(){ const r={}; STARTUPS.slice().sort((a,b)=>wScore(b)-wScore(a)).forEach((x,i)=>r[x.id]=i+1); return r; }
 
+// Обкладинка-постер: колір стартапу, адреса сайту й опис великим шрифтом. nb — на обкладинці 2+ бейджі (тоді текст не заходить під них).
+const posterHTML = (x, nb, withText) => `<div class="poster${nb?' nb':''}" style="background-color:${x.color}"><span class="dom">${esc(x.domain)}</span>${withText?`<p>${esc(x[S.lang])}</p>`:''}</div>`;
 function shotHTML(x, big){
   if (x.shot) return `<div class="urlbar">${esc(x.domain)}</div><img src="${esc(x.shot)}" alt="" loading="lazy" style="height:calc(100% - 22px)">`;
   const bh = big?12:7;
@@ -726,10 +723,10 @@ function renderGrid(){
 <button type="button" class="card-open" data-open="${x.id}" aria-label="${L.open}: ${esc(x.name)}">
 <div class="shot" style="flex:${big?'1 1 auto':'0 0 132px'};background:${x.tint}">
 <div class="badges">${f.badges.map(([l,bg,fg])=>`<span class="badge" style="background:${bg};color:${fg}">${esc(l)}</span>`).join('')}</div>
-${shotHTML(x,big)}${logoHTML(x,big?60:44,18)}</div>
-<div style="padding:${big?'40px 22px 14px':'30px 16px 10px'};display:flex;flex-direction:column;gap:6px;flex:1;min-height:0">
+${x.shot?shotHTML(x,big):posterHTML(x,f.badges.length>1,true)}${logoHTML(x,big?60:44,18)}</div>
+<div style="padding:${big?'40px 22px 14px':'30px 16px 10px'};display:flex;flex-direction:column;gap:6px;flex:${big&&!x.shot?'0 0 auto':'1'};min-height:0">
 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:${big?24:17}px">${esc(x.name)}</span><span style="font-size:13px;color:#55557A">${esc(f.country)}</span><span style="margin-left:auto;font-size:13px;color:#55557A">${f.views} ${L.views}</span></div>
-<p style="margin:0;font-size:${big?16:14}px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${big?3:2}">${esc(f.desc)}</p>
+${x.shot?`<p style="margin:0;font-size:${big?16:14}px;line-height:1.45;color:#3B3B66;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${big?3:2}">${esc(f.desc)}</p>`:''}
 <div style="margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:6px">${mascot(f.s,34,x.color,f.stageName)}
 <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="font-weight:700">${f.stageName}</span><span style="color:#55557A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.stageNext)}</span></div><div class="bar6" style="margin-top:5px"><i style="width:${f.pct}%"></i></div></div></div>
 </div></button>
@@ -747,11 +744,11 @@ function renderModal(focusSel){
     const f=info(x,weekRanks());
     m.innerHTML=`<div class="overlay" data-action="close"><div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(x.name)}" style="max-width:620px">
 <button type="button" class="x" data-action="close" aria-label="${L.close}" style="background:#fff">${xIcon}</button>
-<div role="img" aria-label="${esc(x.name)}" style="position:relative;height:260px;background:${x.tint};border-radius:16px 16px 0 0">${shotHTML(x,true)}${logoHTML(x,72,28,24)}</div>
+<div role="img" aria-label="${esc(x.name)}" style="position:relative;height:260px;background:${x.tint};border-radius:16px 16px 0 0">${x.shot?shotHTML(x,true):posterHTML(x,false,true)}${logoHTML(x,72,28,24)}</div>
 <div style="padding:48px 28px 28px;display:flex;flex-direction:column;gap:16px">
 <div><h2 class="h" style="margin:0;font-size:26px">${esc(x.name)}</h2><div style="font-size:14px;color:#55557A;margin-top:4px">${esc(f.country)}</div></div>
 ${f.badges.length?`<div style="display:flex;gap:6px;flex-wrap:wrap">${f.badges.map(([l,bg,fg])=>`<span class="badge" style="background:${bg};color:${fg}">${esc(l)}</span>`).join('')}</div>`:''}
-<p style="margin:0;font-size:17px;line-height:1.6;color:#3B3B66">${esc(f.desc)}</p>
+${x.shot?`<p style="margin:0;font-size:17px;line-height:1.6;color:#3B3B66">${esc(f.desc)}</p>`:''}
 ${f.socials.length?`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span style="font-size:14px;color:#55557A">${L.founderWord}${x.founder?' '+esc(x.founder):''}:</span>${f.socials.map(so=>`<a href="${esc(so.href)}" target="_blank" rel="nofollow noopener" data-social="${x.id}" class="pill" style="height:44px;padding:0 16px;border:1.5px solid #D9D9EE;color:#17174A;display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:14px">${socIcon(so.kind)}${esc(so.label)}</a>`).join('')}</div>`:''}
 <div style="background:#F6F6FB;border-radius:12px;padding:16px;display:flex;gap:16px;align-items:center"><span style="background:#fff;border-radius:12px;display:flex">${mascot(f.s,84,x.color,f.stageName)}</span>
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:17px">${f.stageName}</span><span style="font-size:14px;color:#55557A">${esc(f.stageNext)}</span></div><div class="bar6" style="height:8px"><i style="width:${f.pct}%"></i></div><div style="font-size:13px;color:#55557A">${L.feedHint}</div></div></div>
