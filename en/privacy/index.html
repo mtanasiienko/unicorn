@@ -92,6 +92,13 @@ header{position:sticky;top:12px;z-index:30;max-width:1360px;margin:12px auto 0;p
 .dialog .poster{border-radius:16px 16px 0 0}
 .dialog .poster p{left:28px;right:28px;bottom:52px;font-size:26px;-webkit-line-clamp:5}
 .card .shot:has(.poster) .badges{top:10px}
+.lbox{display:flex;gap:12px;align-items:center;margin-top:-4px;font-size:13px;color:#55557A;line-height:1.4}
+.lbox .tile{width:48px;height:48px;flex-shrink:0;border-radius:10px;border:1.5px solid #E2E2F0;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:var(--head);font-weight:800;color:#B9B9DD}
+.lbox .tile img{width:100%;height:100%;object-fit:cover}
+.lbox .tile.wait{background:linear-gradient(90deg,#F1F1F8 0,#E6E6F2 50%,#F1F1F8 100%);background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+.lbox .lbtn{border:0;background:none;padding:0;color:#2D2DE0;font-weight:700;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.logo.has-img{background:#fff !important}
 .bar6{height:6px;background:var(--lilac);border-radius:99px;overflow:hidden}
 .bar6 i{display:block;height:100%;background:var(--blue);border-radius:99px}
 .foot{display:flex;align-items:center;gap:6px;padding:8px 12px 12px;flex-wrap:wrap}
