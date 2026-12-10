@@ -1,7 +1,8 @@
 // Supabase Edge Function «analyze»: аналіз лендінгу ліда для кабінету Zlit Insights (етап 3 плану).
 //
-// Запит (POST, JSON, лише адмін кабінету з його токеном входу в заголовку Authorization):
+// Запит (POST, JSON, з токеном входу користувача в заголовку Authorization):
 //   { "lead_id": "<uuid>" }
+// Запускати може адмін (будь-який лід) або фаундер (свій лід, до 3 аналізів на добу).
 // Відповідь одразу: 202 { "report_id": "<uuid>", "version": N }. Аналіз іде у фоні до ~60 секунд:
 //   1) завантажує головну сторінку і сторінку з цінами (посилання з головної або /pricing);
 //   2) знаходить ціни, трекінг, CTA, соцмережі й блог;
@@ -303,6 +304,13 @@ async function analyze(sb: any, leadId: string, reportId: string, url: string) {
   }
 }
 
+export const DENY_TEXT: Record<string, string> = {
+  "forbidden": "Немає доступу до цього стартапу",
+  "already running": "Аналіз уже йде, зачекайте хвилину",
+  "daily limit": "Ліміт: 3 аналізи на добу. Спробуйте завтра",
+  "global limit": "Сьогодні забагато запитів. Спробуйте завтра або напишіть нам",
+};
+
 function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") || "";
   return ALLOWED_ORIGINS.some((re) => re.test(o))
@@ -321,14 +329,16 @@ async function handle(req: Request): Promise<Response> {
   const asUser = createClient(SB_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("authorization") || "" } }, auth: { persistSession: false },
   });
-  const { data: isAdmin } = await asUser.rpc("is_insights_admin");
-  if (isAdmin !== true) return json(403, { error: "admins only" });
-  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json(500, { error: "ANTHROPIC_API_KEY не задано в секретах функції" });
-
   let body: any = {};
   try { body = await req.json(); } catch { /* порожнє тіло */ }
   const leadId = String(body?.lead_id || "");
   if (!/^[0-9a-f-]{36}$/i.test(leadId)) return json(400, { error: "lead_id required" });
+
+  // Адмін — без обмежень; фаундер — лише свій лід і в межах лімітів (insights_can_analyze у insights.sql).
+  const { data: deny, error: denyErr } = await asUser.rpc("insights_can_analyze", { p_lead: leadId });
+  if (denyErr) return json(401, { error: "Увійдіть, щоб запустити аналіз" });
+  if (deny) return json(deny === "forbidden" ? 403 : 429, { error: DENY_TEXT[deny] || deny, code: deny });
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json(500, { error: "ANTHROPIC_API_KEY не задано в секретах функції" });
 
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: lead } = await sb.from("leads").select("id, url, status").eq("id", leadId).maybeSingle();

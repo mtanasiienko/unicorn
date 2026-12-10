@@ -5,7 +5,7 @@
 --   select id, email from auth.users where email = 'ваш@email' on conflict do nothing;
 --
 -- Що тут є:
---   leads                 — ліди, яких адмін заводить вручну, і їхні персональні посилання;
+--   leads                 — ліди: адмін заводить вручну (source admin) або фаундер сам вводить URL (source self);
 --   reports               — звіти аналізу лендінгу (версія на кожен аудит);
 --   assumption_overrides  — цифри фаундера замість бенчмарків;
 --   benchmarks            — бенчмарки за моделлю і категорією (seed нижче, цифри треба перевірити);
@@ -95,9 +95,10 @@ drop policy if exists reports_admin on public.reports;
 create policy reports_admin on public.reports
   for all to authenticated using (public.is_insights_admin()) with check (public.is_insights_admin());
 drop policy if exists reports_owner_read on public.reports;
+-- Фаундер бачить усі версії своїх звітів, зокрема ті, що ще аналізуються або не вдалися.
 create policy reports_owner_read on public.reports
   for select to authenticated
-  using (status = 'ready' and exists (select 1 from leads l where l.id = lead_id and l.user_id = auth.uid()));
+  using (exists (select 1 from leads l where l.id = lead_id and l.user_id = auth.uid()));
 
 -- ========= Цифри фаундера =========
 create table if not exists public.assumption_overrides (
@@ -347,6 +348,92 @@ begin
 end;
 $$;
 
+-- ========= Самостійний старт (фаундер сам запускає аналіз) =========
+-- Фаундер входить у кабінет, вводить URL лендінгу, і аналіз запускається без адміна.
+-- Захист бюджету на Claude: не більше 3 аналізів на акаунт за 24 години і не більше 100 самостійних аналізів
+-- на всіх за 24 години. Змінити ліміти: відредагуйте числа в insights_can_analyze і запустіть файл ще раз.
+alter table public.leads add column if not exists source text not null default 'admin';
+do $$ begin
+  alter table public.leads add constraint leads_source_check check (source in ('admin', 'self'));
+exception when duplicate_object then null; end $$;
+
+alter table public.events drop constraint if exists events_name_check;
+alter table public.events add constraint events_name_check check (name in (
+  'link_opened', 'report_viewed', 'tab_switched', 'profile_confirmed', 'assumption_edited',
+  'gate_shown', 'signed_up', 'pdf_exported', 'waitlist_joined', 'self_started', 'analysis_rerun'));
+
+-- Фаундер створює свій лід. Повертає id ліда (існуючого, якщо цей домен уже є в акаунті).
+create or replace function public.start_self_lead(p_url text, p_name text default null)
+returns uuid
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  v_url text := btrim(coalesce(p_url, ''));
+  v_name text;
+begin
+  if auth.uid() is null then
+    raise exception 'sign in first';
+  end if;
+  if v_url !~* '^https?://' then
+    v_url := 'https://' || v_url;
+  end if;
+  if char_length(v_url) > 300 or v_url !~* '^https?://[a-z0-9.-]+\.[a-z]{2,}(:[0-9]+)?([/?#].*)?$' then
+    raise exception 'invalid url';
+  end if;
+  select l.id into v_id from leads l
+   where l.user_id = auth.uid()
+     and l.domain = lower(regexp_replace(regexp_replace(v_url, '^https?://(www\.)?', '', 'i'), '[/?#].*$', ''))
+   limit 1;
+  if v_id is not null then
+    return v_id;
+  end if;
+  if (select count(*) from leads where user_id = auth.uid()) >= 10 then
+    raise exception 'too many startups';
+  end if;
+  v_name := left(coalesce(nullif(btrim(p_name), ''),
+                          (select split_part(email, '@', 1) from auth.users where id = auth.uid()), 'Фаундер'), 80);
+  insert into leads (founder_name, email, url, user_id, status, source, activated_at)
+  values (v_name, (select email from auth.users where id = auth.uid()), v_url, auth.uid(), 'active', 'self', now())
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Чи можна запустити аналіз ліда. null — можна, інакше причина. Викликає функція analyze від імені користувача.
+create or replace function public.insights_can_analyze(p_lead uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if public.is_insights_admin() then
+    return null;
+  end if;
+  if auth.uid() is null or not exists (select 1 from leads where id = p_lead and user_id = auth.uid()) then
+    return 'forbidden';
+  end if;
+  if exists (select 1 from reports where lead_id = p_lead and status in ('queued', 'running')
+             and created_at > now() - interval '10 minutes') then
+    return 'already running';
+  end if;
+  if (select count(*) from reports r join leads l on l.id = r.lead_id
+       where l.user_id = auth.uid() and r.created_at > now() - interval '24 hours') >= 3 then
+    return 'daily limit';
+  end if;
+  if (select count(*) from reports r join leads l on l.id = r.lead_id
+       where l.source = 'self' and r.created_at > now() - interval '24 hours') >= 100 then
+    return 'global limit';
+  end if;
+  return null;
+end;
+$$;
+
 -- Права: функції для гостей відкриті anon, решта — лише тим, хто увійшов.
 revoke all on function public.issue_lead_link(uuid) from public, anon;
 revoke all on function public.insights_lead_by_token(text) from public, anon, authenticated;
@@ -356,3 +443,7 @@ grant execute on function public.claim_lead(text) to authenticated;
 grant execute on function public.get_report_by_token(text) to anon, authenticated;
 grant execute on function public.log_event(text, jsonb, text, uuid) to anon, authenticated;
 grant execute on function public.is_insights_admin() to anon, authenticated;
+revoke all on function public.start_self_lead(text, text) from public, anon;
+revoke all on function public.insights_can_analyze(uuid) from public, anon;
+grant execute on function public.start_self_lead(text, text) to authenticated;
+grant execute on function public.insights_can_analyze(uuid) to authenticated;
