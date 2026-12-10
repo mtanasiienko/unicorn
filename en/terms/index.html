@@ -47,6 +47,10 @@ header{position:sticky;top:12px;z-index:30;max-width:1360px;margin:12px auto 0;p
 .lang button{height:38px;min-width:44px;padding:0 12px;border:0;border-radius:999px;font-size:14px;font-weight:700;background:transparent;color:#fff}
 .lang button[aria-pressed="true"]{background:#fff;color:var(--blue)}
 .cta{display:flex;align-items:center;gap:12px;background:var(--yolk);color:var(--ink);border:0;font-weight:700;font-size:15px;padding:0 5px 0 20px;height:46px;border-radius:999px}
+.acc{display:flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:999px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.acc:hover{color:#fff;background:rgba(255,255,255,.12)}
+.acc svg{display:none}
+@media (max-width:1100px){.brand-sub{display:none !important}.acc{width:46px;padding:0;justify-content:center}.acc svg{display:block}.acc-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .frame{max-width:1384px;margin:-70px auto 0;padding:6px;border-radius:36px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
 .hero{position:relative;border-radius:30px;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 85% 10%,#4B4BF0 0%,#2D2DE0 45%,#1F1FB0 100%)}
 .hero-in{padding-top:120px;padding-bottom:56px;display:flex;gap:48px;flex-wrap:wrap;align-items:center}
@@ -216,6 +220,7 @@ header{padding:0 10px}
 .ach{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
 .brand-sub,.cta-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cta{padding:0 5px;gap:0}
+.acc{width:46px;padding:0;justify-content:center}.acc svg{display:block}.acc-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .bar{padding-left:16px}
 .lang button{min-width:40px;padding:0 10px}
 .nav a{font-size:14px;padding:0 10px}
