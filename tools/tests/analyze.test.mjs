@@ -80,3 +80,12 @@ test('промпт містить 8 пунктів чек-листа і схем
   assert.deepEqual(a.LLM_SCHEMA.required, ['profile', 'messaging', 'funnel', 'actions']);
   assert.equal(a.MODEL, 'claude-opus-5-5');
 });
+
+test('cors: preflight дозволяє заголовки, які шле supabase-js', () => {
+  const req = new Request('https://x.supabase.co/functions/v1/analyze', { method: 'OPTIONS', headers: { origin: 'https://zlit.io' } });
+  const h = a.cors(req);
+  assert.equal(h['access-control-allow-origin'], 'https://zlit.io');
+  const allowed = h['access-control-allow-headers'].split(',').map((s) => s.trim());
+  for (const name of ['authorization', 'apikey', 'content-type', 'x-client-info']) assert.ok(allowed.includes(name), name);
+  assert.deepEqual(a.cors(new Request('https://x', { headers: { origin: 'https://evil.example' } })), {});
+});
