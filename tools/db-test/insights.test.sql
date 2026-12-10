@@ -41,6 +41,7 @@ select t_ok((select count(*) from leads) = 0, 'anon sees no leads');
 select t_ok(get_report_by_token('wrong-token-wrong-token') is null, 'wrong token gives null');
 select t_ok((get_report_by_token(:'token') -> 'lead' ->> 'founder_name') = 'Олена', 'guest reads report by token');
 select t_ok((get_report_by_token(:'token') -> 'report' ->> 'health')::int = 65, 'guest sees health');
+select t_ok((get_report_by_token(:'token') -> 'lead' ->> 'lang') = 'uk', 'guest gets lead lang');
 select log_event('report_viewed', '{"tab":"cmo"}', :'token');
 select t_ok((select count(*) from events) = 0, 'anon cannot read events');
 do $$ begin
@@ -104,6 +105,9 @@ select t_ok((select source from leads where id = :'self_lead') = 'self', 'self l
 select t_ok((select status from leads where id = :'self_lead') = 'active', 'self lead active');
 select t_ok((select domain from leads where id = :'self_lead') = 'ledger.example', 'self lead domain');
 select t_ok(start_self_lead('https://ledger.example') = :'self_lead', 'same domain reuses lead');
+select t_ok((select lang from leads where id = :'self_lead') = 'uk', 'default lang uk');
+select t_ok(start_self_lead('https://ledger.example', null, 'en') = :'self_lead', 'reuse with lang');
+select t_ok((select lang from leads where id = :'self_lead') = 'en', 'lang updated to en');
 do $$ begin
   perform start_self_lead('not a url');
   raise exception 'FAIL: bad url accepted';

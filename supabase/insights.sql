@@ -285,7 +285,7 @@ begin
   return jsonb_build_object(
     'lead', jsonb_build_object(
       'id', v_lead.id, 'founder_name', v_lead.founder_name, 'url', v_lead.url,
-      'domain', v_lead.domain, 'target_mrr', v_lead.target_mrr),
+      'domain', v_lead.domain, 'target_mrr', v_lead.target_mrr, 'lang', v_lead.lang),
     'report', jsonb_build_object(
       'id', v_report.id, 'version', v_report.version, 'profile', v_report.profile,
       'findings', v_report.findings, 'signals', v_report.signals, 'actions', v_report.actions,
@@ -353,6 +353,11 @@ $$;
 -- Захист бюджету на Claude: не більше 3 аналізів на акаунт за 24 години і не більше 100 самостійних аналізів
 -- на всіх за 24 години. Змінити ліміти: відредагуйте числа в insights_can_analyze і запустіть файл ще раз.
 alter table public.leads add column if not exists source text not null default 'admin';
+-- Мова кабінету і звіту: з якої версії лендінгу прийшов фаундер (або яку обрав адмін).
+alter table public.leads add column if not exists lang text not null default 'uk';
+do $$ begin
+  alter table public.leads add constraint leads_lang_check check (lang in ('uk', 'en'));
+exception when duplicate_object then null; end $$;
 do $$ begin
   alter table public.leads add constraint leads_source_check check (source in ('admin', 'self'));
 exception when duplicate_object then null; end $$;
@@ -363,7 +368,8 @@ alter table public.events add constraint events_name_check check (name in (
   'gate_shown', 'signed_up', 'pdf_exported', 'waitlist_joined', 'self_started', 'analysis_rerun'));
 
 -- Фаундер створює свій лід. Повертає id ліда (існуючого, якщо цей домен уже є в акаунті).
-create or replace function public.start_self_lead(p_url text, p_name text default null)
+drop function if exists public.start_self_lead(text, text);
+create or replace function public.start_self_lead(p_url text, p_name text default null, p_lang text default 'uk')
 returns uuid
 language plpgsql
 volatile
@@ -389,6 +395,7 @@ begin
      and l.domain = lower(regexp_replace(regexp_replace(v_url, '^https?://(www\.)?', '', 'i'), '[/?#].*$', ''))
    limit 1;
   if v_id is not null then
+    update leads set lang = case when p_lang in ('uk', 'en') then p_lang else lang end where id = v_id;
     return v_id;
   end if;
   if (select count(*) from leads where user_id = auth.uid()) >= 10 then
@@ -396,8 +403,9 @@ begin
   end if;
   v_name := left(coalesce(nullif(btrim(p_name), ''),
                           (select split_part(email, '@', 1) from auth.users where id = auth.uid()), 'Фаундер'), 80);
-  insert into leads (founder_name, email, url, user_id, status, source, activated_at)
-  values (v_name, (select email from auth.users where id = auth.uid()), v_url, auth.uid(), 'active', 'self', now())
+  insert into leads (founder_name, email, url, user_id, status, source, activated_at, lang)
+  values (v_name, (select email from auth.users where id = auth.uid()), v_url, auth.uid(), 'active', 'self', now(),
+          case when p_lang in ('uk', 'en') then p_lang else 'uk' end)
   returning id into v_id;
   return v_id;
 end;
@@ -443,7 +451,7 @@ grant execute on function public.claim_lead(text) to authenticated;
 grant execute on function public.get_report_by_token(text) to anon, authenticated;
 grant execute on function public.log_event(text, jsonb, text, uuid) to anon, authenticated;
 grant execute on function public.is_insights_admin() to anon, authenticated;
-revoke all on function public.start_self_lead(text, text) from public, anon;
+revoke all on function public.start_self_lead(text, text, text) from public, anon;
 revoke all on function public.insights_can_analyze(uuid) from public, anon;
-grant execute on function public.start_self_lead(text, text) to authenticated;
+grant execute on function public.start_self_lead(text, text, text) to authenticated;
 grant execute on function public.insights_can_analyze(uuid) to authenticated;
