@@ -49,7 +49,7 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !$('v-signin').cla
 // ========= Дані =========
 async function load() {
   const [leads, reports, bench, ov] = await Promise.all([
-    sb.from('leads').select('id, founder_name, email, url, domain, status, target_mrr, created_at, sent_at, opened_at, token_expires_at').order('created_at', { ascending: false }),
+    sb.from('leads').select('id, founder_name, email, url, domain, source, status, target_mrr, created_at, sent_at, opened_at, token_expires_at').order('created_at', { ascending: false }),
     sb.from('reports').select('id, lead_id, version, status, profile, findings, signals, actions, error, finished_at').order('version', { ascending: false }),
     sb.from('benchmarks').select('*'),
     sb.from('assumption_overrides').select('lead_id, key, value'),
@@ -89,7 +89,7 @@ function render() {
     const [label, tone] = STATUS[l.status] || [l.status, 'n'];
     const r = state.reports[l.id];
     return '<tr data-id="' + l.id + '">' +
-      '<td><b>' + esc(l.founder_name) + '</b><br><span class="small muted">' + esc(l.email || '') + '</span></td>' +
+      '<td><b>' + esc(l.founder_name) + '</b>' + (l.source === 'self' ? ' <span class="pill n" title="Запустив аналіз сам">сам</span>' : '') + '<br><span class="small muted">' + esc(l.email || '') + '</span></td>' +
       '<td><a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.domain) + '</a></td>' +
       '<td>' + healthCell(l) + '</td>' +
       '<td><span class="pill ' + tone + '">' + label + '</span></td>' +

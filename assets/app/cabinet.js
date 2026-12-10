@@ -2,7 +2,8 @@
 // Хто дивиться:
 //   1) увійшов — бачить свої ліди і звіти через RLS (leads.user_id = auth.uid());
 //   2) гість з персональним посиланням — токен у localStorage (його кладе /r/), звіт через rpc get_report_by_token;
-//   3) ні того, ні іншого — екран «Кабінету ще немає» (самостійний старт з URL буде на етапі 7).
+//   3) ні того, ні іншого — перший екран з полем URL: фаундер входить і сам запускає аналіз (функція analyze,
+//      лід створює rpc start_self_lead, ліміти — insights_can_analyze у supabase/insights.sql).
 // Після входу з токеном викликаємо claim_lead: звіт привʼязується до акаунта, посилання перестає діяти.
 import { createSb } from './config.js';
 import { reportModel, SIGNAL_LABEL, money, esc } from './report.js';
@@ -10,6 +11,7 @@ import { TARGETS } from './calc.js';
 
 const sb = createSb();
 const $ = (id) => document.getElementById(id);
+const PENDING_KEY = 'zlit_insights_pending_url', POLL_MS = 3000, POLL_MAX = 40;
 const TOKEN_KEY = 'zlit_insights_token', CONSENT_KEY = 'zlit_insights_consent', TARGET_KEY = 'zlit_insights_target';
 
 const A_LABEL = {
@@ -20,7 +22,7 @@ const AREA = { messaging: 'Messaging', funnel: 'Воронка', tracking: 'Trac
 
 const st = { mode: null, token: null, user: null, lead: null, report: null, overrides: {}, bench: [], tab: 'cmo', target: 10000, editing: false };
 
-function show(view) { for (const v of ['loading', 'expired', 'none', 'report']) $('v-' + v).classList.toggle('hidden', v !== view); }
+function show(view) { for (const v of ['loading', 'expired', 'start', 'analyzing', 'failed', 'report']) $('v-' + v).classList.toggle('hidden', v !== view); }
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3200);
@@ -52,8 +54,12 @@ async function boot() {
   st.bench = bench.data || [];
 
   if (st.user) {
+    await applyConsent();
     if (st.token) await claim();
+    const pending = takePending();
+    if (pending) return startSelf(pending);
     if (await loadOwn()) return render();
+    if (st.view) return; // аналізується або не вдався
   }
   if (st.token && !st.user) {
     const { data, error } = await sb.rpc('get_report_by_token', { p_token: st.token });
@@ -69,29 +75,43 @@ async function boot() {
     dropToken();
     return show('expired');
   }
-  show('none');
+  $('st-have').classList.toggle('hidden', !!st.user);
+  show('start');
+  if (!st.user) track('gate_shown', { reason: 'start_screen' });
+}
+
+async function applyConsent() {
+  let consent = false;
+  try { consent = localStorage.getItem(CONSENT_KEY) === '1'; localStorage.removeItem(CONSENT_KEY); } catch { /* немає сховища */ }
+  if (consent) await sb.auth.updateUser({ data: { benchmark_consent: true } });
 }
 
 async function claim() {
   const { error } = await sb.rpc('claim_lead', { p_token: st.token });
   dropToken();
   if (error) { toast('Посилання вже не діє. Показуємо звіти вашого акаунта'); return; }
-  let consent = false;
-  try { consent = localStorage.getItem(CONSENT_KEY) === '1'; localStorage.removeItem(CONSENT_KEY); } catch { /* немає сховища */ }
-  if (consent) await sb.auth.updateUser({ data: { benchmark_consent: true } });
   st.justClaimed = true;
 }
 
 async function loadOwn() {
-  const leads = await sb.from('leads').select('id, founder_name, url, domain, target_mrr, status').eq('user_id', st.user.id).order('created_at', { ascending: false });
+  st.view = null;
+  const leads = await sb.from('leads').select('id, founder_name, url, domain, target_mrr, status, source').eq('user_id', st.user.id).order('created_at', { ascending: false });
   if (leads.error || !leads.data || !leads.data.length) return false;
   const lead = leads.data[0];
-  const [rep, ov] = await Promise.all([
-    sb.from('reports').select('id, version, profile, findings, signals, actions, health, finished_at').eq('lead_id', lead.id).eq('status', 'ready').order('version', { ascending: false }).limit(1).maybeSingle(),
+  const [reps, ov] = await Promise.all([
+    sb.from('reports').select('id, version, status, error, profile, findings, signals, actions, health, created_at, finished_at').eq('lead_id', lead.id).order('version', { ascending: false }).limit(5),
     sb.from('assumption_overrides').select('key, value').eq('lead_id', lead.id),
   ]);
-  if (rep.error || !rep.data) return false;
-  st.mode = 'owner'; st.lead = lead; st.report = rep.data;
+  const all = reps.data || [];
+  const latest = all[0], ready = all.find((r) => r.status === 'ready');
+  st.mode = 'owner'; st.lead = lead;
+  if (latest && (latest.status === 'running' || latest.status === 'queued')) { showAnalyzing(); poll(); return false; }
+  if (!ready) {
+    if (latest && latest.status === 'failed') { showFailed(latest.error); return false; }
+    return false;
+  }
+  st.report = ready;
+  st.lastError = latest.status === 'failed' ? latest.error : null;
   st.overrides = {};
   for (const o of ov.data || []) st.overrides[o.key] = Number(o.value);
   st.target = savedTarget(lead.target_mrr);
@@ -99,6 +119,71 @@ async function loadOwn() {
   track('report_viewed', { as: 'owner' });
   return true;
 }
+
+// ========= Самостійний аналіз =========
+const normUrl = (v) => { const x = v.trim(); return /^https?:\/\//i.test(x) ? x : 'https://' + x; };
+function validUrl(v) {
+  try { const u = new URL(normUrl(v)); return /\.[a-z]{2,}$/i.test(u.hostname) && !/^(localhost|[\d.]+)$/i.test(u.hostname) ? u.toString() : null; } catch { return null; }
+}
+function takePending() {
+  try { const v = localStorage.getItem(PENDING_KEY); localStorage.removeItem(PENDING_KEY); return v; } catch { return null; }
+}
+const domainOf = (url) => new URL(url).hostname.replace(/^www\./, '');
+
+$('f-start').addEventListener('submit', (e) => {
+  e.preventDefault();
+  $('st-err').textContent = '';
+  const url = validUrl($('st-url').value);
+  if (!url) { $('st-err').textContent = 'Перевірте адресу, наприклад teplo.app'; $('st-url').focus(); return; }
+  if (!st.user) {
+    try { localStorage.setItem(PENDING_KEY, url); } catch { /* немає сховища */ }
+    return openGate('start');
+  }
+  startSelf(url);
+});
+
+async function startSelf(url) {
+  show('analyzing'); $('an-domain').textContent = domainOf(url);
+  const name = (st.user.user_metadata && (st.user.user_metadata.full_name || st.user.user_metadata.name)) || null;
+  const { data: leadId, error } = await sb.rpc('start_self_lead', { p_url: url, p_name: name });
+  if (error) { show('start'); $('st-url').value = url; $('st-err').textContent = 'Не вдалося почати: ' + startError(error.message); return; }
+  st.mode = 'owner'; st.lead = { id: leadId, domain: domainOf(url) };
+  track('self_started', { domain: st.lead.domain });
+  await runAnalysis();
+}
+const startError = (m) => (/invalid url/.test(m) ? 'адреса не схожа на сайт' : /too many/.test(m) ? 'у кабінеті вже 10 стартапів' : m);
+
+async function runAnalysis() {
+  showAnalyzing();
+  const { error } = await sb.functions.invoke('analyze', { body: { lead_id: st.lead.id } });
+  if (error) {
+    let msg = error.message, code = '';
+    try { const b = await error.context.json(); msg = b.error || msg; code = b.code || ''; } catch { /* немає тіла */ }
+    if (code === 'already running') return poll();
+    if (st.report) { show('report'); render(); return toast(msg); }
+    return showFailed(msg);
+  }
+  poll();
+}
+
+function showAnalyzing() { $('an-domain').textContent = st.lead.domain || ''; show('analyzing'); }
+function showFailed(msg) { st.view = 'failed'; $('fl-msg').textContent = msg || 'Невідома помилка'; show('failed'); }
+
+function poll() {
+  st.view = 'analyzing';
+  let n = 0;
+  const tick = async () => {
+    n += 1;
+    const { data } = await sb.from('reports').select('status, error').eq('lead_id', st.lead.id).order('version', { ascending: false }).limit(1).maybeSingle();
+    if (data && data.status === 'ready') { st.report = null; if (await loadOwn()) render(); return; }
+    if (data && data.status === 'failed') return showFailed(data.error);
+    if (n < POLL_MAX) setTimeout(tick, POLL_MS); else showFailed('Аналіз триває задовго. Оновіть сторінку за кілька хвилин.');
+  };
+  setTimeout(tick, POLL_MS);
+}
+
+$('fl-retry').addEventListener('click', () => runAnalysis());
+$('fl-other').addEventListener('click', () => { $('st-have').classList.add('hidden'); show('start'); $('st-url').focus(); });
 
 function numify(o) { const out = {}; for (const [k, v] of Object.entries(o || {})) out[k] = Number(v); return out; }
 function savedTarget(def) {
@@ -131,7 +216,9 @@ function render() {
         (guest ? '' : ' · збережено у вашому акаунті') + '</p></div>' +
       '<div class="row no-print">' +
         (guest ? '<button class="btn" type="button" data-gate="save">Зберегти кабінет</button>' : '') +
+        (guest ? '' : '<button class="btn ghost" type="button" id="rerun">Оновити аналіз</button>') +
         '<button class="btn ghost" type="button" id="pdf">Завантажити PDF</button></div></div>' +
+    (st.lastError ? '<p class="err no-print" role="status">Останній повторний аналіз не вдався: ' + esc(st.lastError) + ' Показуємо попередній звіт.</p>' : '') +
 
     '<div class="cols">' +
       '<section class="card" aria-labelledby="hs-h"><h3 id="hs-h" class="muted small" style="font-weight:600">Health Score</h3>' +
@@ -260,6 +347,8 @@ function bind() {
     if (st.mode === 'guest') return openGate('pdf');
     track('pdf_exported'); window.print();
   });
+  const rr = $('rerun');
+  if (rr) rr.addEventListener('click', () => { track('analysis_rerun'); runAnalysis(); });
   const ok = $('prof-ok');
   if (ok) ok.addEventListener('click', () => {
     localStorage.setItem('zlit_profile_ok_' + st.report.id, '1'); track('profile_confirmed'); render();
@@ -300,16 +389,17 @@ const GATE_WHY = {
   save: 'Збережіть кабінет, щоб повертатися до звіту будь-коли, навіть коли посилання перестане діяти.',
   edit: 'Щоб внести свої цифри і перерахувати економіку, увійдіть. Звіт привʼяжеться до вашого акаунта.',
   pdf: 'PDF доступний після входу. Це безкоштовно, звіт привʼяжеться до вашого акаунта.',
+  start: 'Увійдіть, і аналіз почнеться одразу. Це безкоштовно, звіт збережеться у вашому кабінеті.',
   expired: 'Увійдіть акаунтом, до якого привʼязали кабінет.', none: 'Увійдіть акаунтом, до якого привʼязали кабінет.',
 };
 function openGate(reason) {
   $('g-why').textContent = GATE_WHY[reason] || GATE_WHY.save;
-  $('g-h').textContent = st.mode === 'guest' ? 'Збережіть кабінет' : 'Вхід у кабінет';
-  $('g-consent').parentElement.classList.toggle('hidden', st.mode !== 'guest');
+  $('g-h').textContent = reason === 'start' ? 'Увійдіть, щоб отримати звіт' : st.mode === 'guest' ? 'Збережіть кабінет' : 'Вхід у кабінет';
+  $('g-consent').parentElement.classList.toggle('hidden', st.mode !== 'guest' && reason !== 'start');
   $('g-msg').textContent = '';
   $('gate').classList.remove('hidden'); $('shade').classList.remove('hidden');
   $('g-google').focus();
-  if (st.mode === 'guest') track('gate_shown', { reason });
+  if (st.mode === 'guest' || reason === 'start') track('gate_shown', { reason });
 }
 function closeGate() { $('gate').classList.add('hidden'); $('shade').classList.add('hidden'); }
 function rememberConsent() { try { localStorage.setItem(CONSENT_KEY, $('g-consent').checked ? '1' : '0'); } catch { /* немає сховища */ } }

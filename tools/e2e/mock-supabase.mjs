@@ -70,10 +70,23 @@ export async function mockSupabase(page, db, opts = {}) {
       return json(db.leads[0]?.id);
     }
     if (path === '/rest/v1/rpc/log_event') return json(null);
+    if (path === '/rest/v1/rpc/start_self_lead') {
+      if (opts.startError) return json({ message: opts.startError }, 400);
+      const u = new URL(body.p_url);
+      const lead = { id: '33333333-3333-3333-3333-333333333333', founder_name: body.p_name || 'olena', url: body.p_url,
+        domain: u.hostname.replace(/^www\./, ''), user_id: (opts.user || ADMIN).id, status: 'active', source: 'self', target_mrr: 10000,
+        created_at: new Date().toISOString() };
+      db.leads.unshift(lead);
+      return json(lead.id);
+    }
     if (path === '/functions/v1/analyze') {
+      if (opts.analyzeDeny) return json({ error: opts.analyzeDeny.text, code: opts.analyzeDeny.code }, 429);
       const lead = db.leads.find((l) => l.id === body.lead_id);
-      if (lead) lead.status = 'analyzing';
-      db.reports.unshift(Object.assign({}, TEPLO_REPORT, { id: 'r-new', lead_id: body.lead_id, version: 1 }));
+      if (lead && lead.source !== 'self') lead.status = 'analyzing';
+      const version = db.reports.filter((r) => r.lead_id === body.lead_id).length + 1;
+      // Перший запит статусу бачить running, наступний — результат (ready або failed).
+      db.reports.unshift(Object.assign({}, TEPLO_REPORT, { id: 'r-new-' + version, lead_id: body.lead_id, version,
+        status: opts.slow ? 'running' : (opts.failWith ? 'failed' : 'ready'), error: opts.failWith || null, _final: opts.failWith ? 'failed' : 'ready' }));
       return json({ report_id: 'r-new', version: 1 }, 202);
     }
     if (path === '/rest/v1/benchmarks') return json(BENCH);
@@ -94,7 +107,11 @@ export async function mockSupabase(page, db, opts = {}) {
       if (req.method() === 'PATCH') return route.fulfill({ status: 204, body: '' });
     }
     if (path === '/rest/v1/reports') {
-      if (req.method() === 'GET') return rows(db.reports);
+      if (req.method() === 'GET') {
+        const res = rows(db.reports);
+        for (const r of db.reports) if (r.status === 'running' && r._final) { r.status = r._final; if (r._final === 'failed') r.error = opts.failWith; }
+        return res;
+      }
       if (req.method() === 'PATCH') { Object.assign(db.reports[0], body); return route.fulfill({ status: 204, body: '' }); }
     }
     return json({ message: 'not mocked: ' + path }, 404);

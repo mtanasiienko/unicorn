@@ -87,3 +87,40 @@ reset role;
 set role anon;
 select t_ok(get_report_by_token(:'token2') is null, 'expired token gives null');
 reset role;
+
+-- Самостійний старт: фаундер сам створює лід і запускає аналіз (з лімітами)
+set role anon;
+do $$ begin
+  perform start_self_lead('https://x.example');
+  raise exception 'FAIL: anon created lead';
+exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select start_self_lead('www.Ledger.example/pricing', 'Ігор') as self_lead \gset
+select t_ok((select source from leads where id = :'self_lead') = 'self', 'self lead source');
+select t_ok((select status from leads where id = :'self_lead') = 'active', 'self lead active');
+select t_ok((select domain from leads where id = :'self_lead') = 'ledger.example', 'self lead domain');
+select t_ok(start_self_lead('https://ledger.example') = :'self_lead', 'same domain reuses lead');
+do $$ begin
+  perform start_self_lead('not a url');
+  raise exception 'FAIL: bad url accepted';
+exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+end $$;
+select t_ok(insights_can_analyze(:'self_lead') is null, 'owner can analyze');
+select t_ok(insights_can_analyze('11111111-1111-1111-1111-111111111111') = 'forbidden', 'cannot analyze foreign lead');
+reset role;
+insert into reports (lead_id, version, status) values (:'self_lead', 1, 'running');
+set role authenticated;
+select t_ok(insights_can_analyze(:'self_lead') = 'already running', 'no parallel runs');
+reset role;
+update reports set status = 'ready' where lead_id = :'self_lead';
+insert into reports (lead_id, version, status) values (:'self_lead', 2, 'failed'), (:'self_lead', 3, 'ready');
+set role authenticated;
+select t_ok(insights_can_analyze(:'self_lead') = 'daily limit', 'daily limit 3');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select t_ok(insights_can_analyze(:'self_lead') is null, 'admin has no limit');
+reset role;

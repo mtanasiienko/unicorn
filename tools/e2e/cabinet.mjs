@@ -27,7 +27,9 @@ async function pageWith(db, opts = {}, viewport = { width: 1280, height: 900 }, 
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.dismiss());
-  const log = await mockSupabase(page, db, Object.assign({ byToken: byToken(db), user: user || undefined }, opts));
+  if (!('byToken' in opts)) opts.byToken = byToken(db);
+  if (user) opts.user = user;
+  const log = await mockSupabase(page, db, opts); // opts — той самий обʼєкт: тест може міняти поведінку мока на ходу
   if (user) { const s = seedSession(user); await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [s.key, s.value]); }
   return { page, log, ctx };
 }
@@ -99,11 +101,61 @@ try {
     await ctx.close();
   }
 
-  // 4. Без посилання і без входу
+  // 4. Без посилання і без входу: перший екран з URL, старт просить увійти й запамʼятовує адресу
   {
     const { page, ctx } = await pageWith({ leads: [], reports: [], overrides: [] });
     await page.goto(BASE + '/app/');
-    await page.getByRole('heading', { name: 'Кабінету ще немає' }).waitFor();
+    await page.getByRole('heading', { name: 'Подивіться на свій стартап очима CFO і CMO' }).waitFor();
+    await page.screenshot({ path: join(OUT, 'cabinet-start.png') });
+    await page.getByLabel('Адреса лендінгу').fill('localhost');
+    await page.getByRole('button', { name: 'Отримати звіт' }).click();
+    await page.getByText('Перевірте адресу').waitFor();
+    await page.getByLabel('Адреса лендінгу').fill('ledger.example/pricing');
+    await page.getByRole('button', { name: 'Отримати звіт' }).click();
+    await page.getByRole('dialog').getByRole('heading', { name: 'Увійдіть, щоб отримати звіт' }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('zlit_insights_pending_url')), 'https://ledger.example/pricing');
+    await ctx.close();
+  }
+
+  // 4б. Після входу аналіз запускається сам: start_self_lead → analyze → «Аналізуємо…» → звіт
+  {
+    const db = { leads: [], reports: [], overrides: [] };
+    const { page, log, ctx } = await pageWith(db, { slow: true }, undefined, FOUNDER);
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('zlit_insights_pending_url', 'https://ledger.example/pricing'); } });
+    await page.goto(BASE + '/app/');
+    await page.getByRole('heading', { name: 'Аналізуємо ledger.example…' }).waitFor();
+    await page.screenshot({ path: join(OUT, 'cabinet-analyzing.png') });
+    await page.locator('#v-report h2', { hasText: 'ledger.example' }).waitFor({ timeout: 15000 });
+    const start = log.find((r) => r.path === '/rest/v1/rpc/start_self_lead');
+    assert.equal(start.body.p_url, 'https://ledger.example/pricing');
+    assert.equal(log.find((r) => r.path === '/functions/v1/analyze').body.lead_id, '33333333-3333-3333-3333-333333333333');
+    assert.ok(events(log).some((e) => e.p_name === 'self_started'), 'self_started');
+    assert.equal(await page.evaluate(() => localStorage.getItem('zlit_insights_pending_url')), null);
+    await page.getByRole('button', { name: 'Оновити аналіз' }).waitFor();
+    await ctx.close();
+  }
+
+  // 4в. Увійшов, кабінету немає: вводить URL сам; аналіз не вдався → «Спробувати ще раз»
+  {
+    const db = { leads: [], reports: [], overrides: [] };
+    const opts = { failWith: 'Сайт не відкрився або віддав не HTML' };
+    const { page, log, ctx } = await pageWith(db, opts, undefined, FOUNDER);
+    await page.goto(BASE + '/app/');
+    await page.getByRole('heading', { name: 'Подивіться на свій стартап очима CFO і CMO' }).waitFor();
+    assert.equal(await page.locator('#st-have').isHidden(), true, 'для того, хто увійшов, «Увійти» не показуємо');
+    await page.getByLabel('Адреса лендінгу').fill('teplo.app');
+    await page.getByRole('button', { name: 'Отримати звіт' }).click();
+    await page.getByRole('heading', { name: 'Не вдалося проаналізувати сайт' }).waitFor({ timeout: 15000 });
+    await page.getByText('Сайт не відкрився').waitFor();
+    opts.failWith = null;
+    await page.getByRole('button', { name: 'Спробувати ще раз' }).click();
+    await page.locator('#v-report h2', { hasText: 'teplo.app' }).waitFor({ timeout: 15000 });
+    assert.equal(log.filter((r) => r.path === '/functions/v1/analyze').length, 2);
+    // Ліміт: повторний аналіз відхилено, звіт лишається на місці
+    opts.analyzeDeny = { code: 'daily limit', text: 'Ліміт: 3 аналізи на добу. Спробуйте завтра' };
+    await page.getByRole('button', { name: 'Оновити аналіз' }).click();
+    await page.getByText('Ліміт: 3 аналізи на добу').waitFor();
+    assert.equal(await page.locator('#v-report').isVisible(), true);
     await ctx.close();
   }
 
