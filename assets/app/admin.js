@@ -25,6 +25,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('uk-UA', { day: 'nume
 const normUrl = (s) => { const v = s.trim(); return /^https?:\/\//i.test(v) ? v : 'https://' + v; };
 
 // ========= Вхід =========
+const authError = (m) => (/rate limit/i.test(m) ? 'забагато листів за короткий час. Спробуйте через годину або відкрийте посилання з попереднього листа' : m);
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { show('signin'); return; }
@@ -40,16 +41,15 @@ $('f-signin').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('si-email').value.trim();
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-  $('si-msg').textContent = error ? 'Не вдалося надіслати: ' + error.message : 'Готово. Відкрийте лист і перейдіть за посиланням.';
+  $('si-msg').textContent = error ? 'Не вдалося надіслати: ' + authError(error.message) : 'Готово. Відкрийте лист і перейдіть за посиланням.';
 });
-$('si-google').addEventListener('click', () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }));
 $('signout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !$('v-signin').classList.contains('hidden')) boot(); });
 
 // ========= Дані =========
 async function load() {
   const [leads, reports, bench, ov] = await Promise.all([
-    sb.from('leads').select('id, founder_name, email, url, domain, source, status, target_mrr, created_at, sent_at, opened_at, token_expires_at').order('created_at', { ascending: false }),
+    sb.from('leads').select('id, founder_name, email, url, domain, source, lang, status, target_mrr, created_at, sent_at, opened_at, token_expires_at').order('created_at', { ascending: false }),
     sb.from('reports').select('id, lead_id, version, status, profile, findings, signals, actions, error, finished_at').order('version', { ascending: false }),
     sb.from('benchmarks').select('*'),
     sb.from('assumption_overrides').select('lead_id, key, value'),
@@ -89,7 +89,7 @@ function render() {
     const [label, tone] = STATUS[l.status] || [l.status, 'n'];
     const r = state.reports[l.id];
     return '<tr data-id="' + l.id + '">' +
-      '<td><b>' + esc(l.founder_name) + '</b>' + (l.source === 'self' ? ' <span class="pill n" title="Запустив аналіз сам">сам</span>' : '') + '<br><span class="small muted">' + esc(l.email || '') + '</span></td>' +
+      '<td><b>' + esc(l.founder_name) + '</b>' + (l.source === 'self' ? ' <span class="pill n" title="Запустив аналіз сам">сам</span>' : '') + (l.lang === 'en' ? ' <span class="pill n" title="Кабінет і звіт англійською">EN</span>' : '') + '<br><span class="small muted">' + esc(l.email || '') + '</span></td>' +
       '<td><a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.domain) + '</a></td>' +
       '<td>' + healthCell(l) + '</td>' +
       '<td><span class="pill ' + tone + '">' + label + '</span></td>' +
@@ -119,7 +119,7 @@ $('f-add').addEventListener('submit', async (e) => {
   try { const u = new URL(url); if (!/\.[a-z]{2,}$/i.test(u.hostname)) throw 0; } catch { $('a-err').textContent = 'Перевірте адресу лендінгу, наприклад teplo.app'; $('a-url').focus(); return; }
   $('a-submit').disabled = true;
   const { data, error } = await sb.from('leads').insert({
-    founder_name: $('a-name').value.trim(), email: $('a-email').value.trim() || null, url, target_mrr: Number($('a-target').value),
+    founder_name: $('a-name').value.trim(), email: $('a-email').value.trim() || null, url, target_mrr: Number($('a-target').value), lang: $('a-lang').value,
   }).select('id').single();
   $('a-submit').disabled = false;
   if (error) { $('a-err').textContent = 'Не вдалося додати: ' + error.message; return; }
@@ -240,8 +240,11 @@ async function issueLink(lead) {
   if (error) { toast('Не вдалося створити посилання: ' + error.message); return; }
   const url = linkFor(token);
   lead.token_expires_at = new Date(Date.now() + 30 * 864e5).toISOString();
-  const subject = 'Ваш кабінет Zlit Insights готовий';
-  const body = lead.founder_name + ', вітаю!\n\nМи проаналізували ' + lead.domain + ' і підготували звіт, який зробили б ваші CFO і CMO: Health Score, юніт-економіку і три головні дії.\n\nВаш кабінет: ' + url + '\n\nПосилання персональне і діє 30 днів.';
+  const en = lead.lang === 'en';
+  const subject = en ? 'Your Zlit Insights cabinet is ready' : 'Ваш кабінет Zlit Insights готовий';
+  const body = en
+    ? 'Hi ' + lead.founder_name + ',\n\nWe analysed ' + lead.domain + ' and prepared the report your CFO and CMO would make: a Health Score, unit economics and the three most important actions.\n\nYour cabinet: ' + url + '\n\nThe link is personal and works for 30 days.'
+    : lead.founder_name + ', вітаю!\n\nМи проаналізували ' + lead.domain + ' і підготували звіт, який зробили б ваші CFO і CMO: Health Score, юніт-економіку і три головні дії.\n\nВаш кабінет: ' + url + '\n\nПосилання персональне і діє 30 днів.';
   $('p-link').innerHTML =
     '<input id="p-url" readonly value="' + esc(url) + '" aria-label="Персональне посилання">' +
     '<button class="btn" type="button" id="p-copy">Копіювати</button>' +

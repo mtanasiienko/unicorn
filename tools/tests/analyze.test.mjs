@@ -89,3 +89,12 @@ test('cors: preflight дозволяє заголовки, які шле supabas
   for (const name of ['authorization', 'apikey', 'content-type', 'x-client-info']) assert.ok(allowed.includes(name), name);
   assert.deepEqual(a.cors(new Request('https://x', { headers: { origin: 'https://evil.example' } })), {});
 });
+
+test('systemPrompt: англійська мова звіту підставляє англійські чек-лісти', () => {
+  assert.equal(a.systemPrompt('uk'), a.SYSTEM_PROMPT);
+  const en = a.systemPrompt('en');
+  assert.ok(en.includes('англійською'));
+  for (const c of a.MESSAGING_CHECKS_EN) assert.ok(en.includes(c));
+  for (const c of a.MESSAGING_CHECKS) assert.ok(!en.includes(c));
+  assert.equal(a.MESSAGING_CHECKS_EN.length, a.MESSAGING_CHECKS.length);
+});

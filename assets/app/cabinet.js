@@ -6,7 +6,8 @@
 //      лід створює rpc start_self_lead, ліміти — insights_can_analyze у supabase/insights.sql).
 // Після входу з токеном викликаємо claim_lead: звіт привʼязується до акаунта, посилання перестає діяти.
 import { createSb } from './config.js';
-import { reportModel, SIGNAL_LABEL, money, esc } from './report.js';
+import { reportModel, money, esc } from './report.js';
+import { T, LANG, LANG_EXPLICIT, LOCALE, setLang, applyStatic } from './i18n.js';
 import { TARGETS } from './calc.js';
 
 const sb = createSb();
@@ -14,11 +15,8 @@ const $ = (id) => document.getElementById(id);
 const PENDING_KEY = 'zlit_insights_pending_url', POLL_MS = 3000, POLL_MAX = 40;
 const TOKEN_KEY = 'zlit_insights_token', CONSENT_KEY = 'zlit_insights_consent', TARGET_KEY = 'zlit_insights_target';
 
-const A_LABEL = {
-  arpu: ['ARPU', 'середній дохід з клієнта за місяць', '$'], gm: ['Валова маржа', 'GM', '%'], churn: ['Відтік', 'churn на місяць', '%'],
-  v2s: ['Візит → реєстрація', 'конверсія лендінгу', '%'], s2p: ['Реєстрація → оплата', 'конверсія в платних', '%'], cac: ['CAC', 'вартість залучення клієнта', '$'],
-};
-const AREA = { messaging: 'Messaging', funnel: 'Воронка', tracking: 'Tracking', channels: 'Канали', pricing: 'Ціни', unit: 'Юніт-економіка' };
+const UNIT = { arpu: '$', gm: '%', churn: '%', v2s: '%', s2p: '%', cac: '$' };
+applyStatic();
 
 const st = { mode: null, token: null, user: null, lead: null, report: null, overrides: {}, bench: [], tab: 'cmo', target: 10000, editing: false };
 
@@ -27,10 +25,10 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3200);
 }
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-const fmtNum = (x) => Math.round(x).toLocaleString('uk-UA');
-const dec = (x, d = 1) => (Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '—');
-const pill = (s) => (s ? '<span class="pill ' + s + '">' + SIGNAL_LABEL[s] + '</span>' : '<span class="pill n">Немає даних</span>');
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(LOCALE(), { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const fmtNum = (x) => Math.round(x).toLocaleString(LOCALE());
+const dec = (x, d = 1) => (Number.isFinite(x) ? (LANG === 'en' ? x.toFixed(d) : x.toFixed(d).replace('.', ',')) : '—');
+const pill = (s) => (s ? '<span class="pill ' + s + '">' + T.signal[s] + '</span>' : '<span class="pill n">' + T.signal.n + '</span>');
 const readToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
 const dropToken = () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* приватний режим */ } };
 
@@ -66,6 +64,7 @@ async function boot() {
     if (!error && data && data.report) {
       st.mode = 'guest';
       st.lead = data.lead; st.report = data.report;
+      if (!LANG_EXPLICIT && data.lead.lang) setLang(data.lead.lang); // мова, якою адмін готував звіт
       st.overrides = numify(data.overrides);
       st.target = savedTarget(data.lead.target_mrr);
       if (sessionStorage.getItem('zlit_insights_opened')) { sessionStorage.removeItem('zlit_insights_opened'); track('link_opened'); }
@@ -89,7 +88,7 @@ async function applyConsent() {
 async function claim() {
   const { error } = await sb.rpc('claim_lead', { p_token: st.token });
   dropToken();
-  if (error) { toast('Посилання вже не діє. Показуємо звіти вашого акаунта'); return; }
+  if (error) { toast(T.linkDead); return; }
   st.justClaimed = true;
 }
 
@@ -115,7 +114,7 @@ async function loadOwn() {
   st.overrides = {};
   for (const o of ov.data || []) st.overrides[o.key] = Number(o.value);
   st.target = savedTarget(lead.target_mrr);
-  if (st.justClaimed) { track('signed_up'); toast('Кабінет збережено у вашому акаунті'); st.justClaimed = false; }
+  if (st.justClaimed) { track('signed_up'); toast(T.claimed); st.justClaimed = false; }
   track('report_viewed', { as: 'owner' });
   return true;
 }
@@ -134,7 +133,7 @@ $('f-start').addEventListener('submit', (e) => {
   e.preventDefault();
   $('st-err').textContent = '';
   const url = validUrl($('st-url').value);
-  if (!url) { $('st-err').textContent = 'Перевірте адресу, наприклад teplo.app'; $('st-url').focus(); return; }
+  if (!url) { $('st-err').textContent = T.badUrl; $('st-url').focus(); return; }
   if (!st.user) {
     try { localStorage.setItem(PENDING_KEY, url); } catch { /* немає сховища */ }
     return openGate('start');
@@ -145,20 +144,20 @@ $('f-start').addEventListener('submit', (e) => {
 async function startSelf(url) {
   show('analyzing'); $('an-domain').textContent = domainOf(url);
   const name = (st.user.user_metadata && (st.user.user_metadata.full_name || st.user.user_metadata.name)) || null;
-  const { data: leadId, error } = await sb.rpc('start_self_lead', { p_url: url, p_name: name });
-  if (error) { show('start'); $('st-url').value = url; $('st-err').textContent = 'Не вдалося почати: ' + startError(error.message); return; }
+  const { data: leadId, error } = await sb.rpc('start_self_lead', { p_url: url, p_name: name, p_lang: LANG });
+  if (error) { show('start'); $('st-url').value = url; $('st-err').textContent = T.startFail + startError(error.message); return; }
   st.mode = 'owner'; st.lead = { id: leadId, domain: domainOf(url) };
   track('self_started', { domain: st.lead.domain });
   await runAnalysis();
 }
-const startError = (m) => (/invalid url/.test(m) ? 'адреса не схожа на сайт' : /too many/.test(m) ? 'у кабінеті вже 10 стартапів' : m);
+const startError = (m) => (/invalid url/.test(m) ? T.errUrl : /too many/.test(m) ? T.errTooMany : m);
 
 async function runAnalysis() {
   showAnalyzing();
   const { error } = await sb.functions.invoke('analyze', { body: { lead_id: st.lead.id } });
   if (error) {
     let msg = error.message, code = '';
-    try { const b = await error.context.json(); msg = b.error || msg; code = b.code || ''; } catch { /* немає тіла */ }
+    try { const b = await error.context.json(); code = b.code || ''; msg = T.deny[code] || b.error || msg; } catch { /* немає тіла */ }
     if (code === 'already running') return poll();
     if (st.report) { show('report'); render(); return toast(msg); }
     return showFailed(msg);
@@ -167,7 +166,7 @@ async function runAnalysis() {
 }
 
 function showAnalyzing() { $('an-domain').textContent = st.lead.domain || ''; show('analyzing'); }
-function showFailed(msg) { st.view = 'failed'; $('fl-msg').textContent = msg || 'Невідома помилка'; show('failed'); }
+function showFailed(msg) { st.view = 'failed'; $('fl-msg').textContent = msg || T.failUnknown; show('failed'); }
 
 function poll() {
   st.view = 'analyzing';
@@ -177,7 +176,7 @@ function poll() {
     const { data } = await sb.from('reports').select('status, error').eq('lead_id', st.lead.id).order('version', { ascending: false }).limit(1).maybeSingle();
     if (data && data.status === 'ready') { st.report = null; if (await loadOwn()) render(); return; }
     if (data && data.status === 'failed') return showFailed(data.error);
-    if (n < POLL_MAX) setTimeout(tick, POLL_MS); else showFailed('Аналіз триває задовго. Оновіть сторінку за кілька хвилин.');
+    if (n < POLL_MAX) setTimeout(tick, POLL_MS); else showFailed(T.failSlow);
   };
   setTimeout(tick, POLL_MS);
 }
@@ -202,57 +201,55 @@ function render() {
 
   $('v-report').innerHTML =
     '<section class="card accent no-print" aria-labelledby="w-h">' +
-      '<h1 id="w-h" style="font-size:26px">' + (first ? esc(first) + ', ваш' : 'Ваш') + ' кабінет готовий</h1>' +
-      '<p class="muted" style="margin:6px 0 0">Ми проаналізували ' + esc(lead.domain) + ' так, як це зробили б ваші CFO і CMO. Нижче те, що видно з лендінгу, і цифри, з яких варто почати.</p>' +
+      '<h1 id="w-h" style="font-size:26px">' + esc(T.hello(first)) + '</h1>' +
+      '<p class="muted" style="margin:6px 0 0">' + esc(T.helloP(lead.domain)) + '</p>' +
       '<div class="steps">' +
-        '<div class="step"><b>1. Перевірте профіль</b>Модель і категорія визначають бенчмарки.</div>' +
-        '<div class="step"><b>2. Внесіть свої цифри</b>Хоча б ARPU, відтік і CAC: точність зросте.</div>' +
-        '<div class="step"><b>3. Візьміть 3 дії в роботу</b>Вони дадуть найбільший приріст Health Score.</div>' +
+        [T.s1, T.s2, T.s3].map(([h, d]) => '<div class="step"><b>' + h + '</b>' + d + '</div>').join('') +
       '</div></section>' +
 
     '<div class="row" style="justify-content:space-between">' +
       '<div><h2 style="font-size:24px">' + esc(lead.domain) + '</h2>' +
-      '<p class="small muted" style="margin:4px 0 0">Звіт від ' + fmtDate(rep.finished_at) + ' · точність ' + m.accuracy + ' цифр від вас' +
-        (guest ? '' : ' · збережено у вашому акаунті') + '</p></div>' +
+      '<p class="small muted" style="margin:4px 0 0">' + T.reportFrom(fmtDate(rep.finished_at), m.accuracy) +
+        (guest ? '' : T.savedInAccount) + '</p></div>' +
       '<div class="row no-print">' +
-        (guest ? '<button class="btn" type="button" data-gate="save">Зберегти кабінет</button>' : '') +
-        (guest ? '' : '<button class="btn ghost" type="button" id="rerun">Оновити аналіз</button>') +
-        '<button class="btn ghost" type="button" id="pdf">Завантажити PDF</button></div></div>' +
-    (st.lastError ? '<p class="err no-print" role="status">Останній повторний аналіз не вдався: ' + esc(st.lastError) + ' Показуємо попередній звіт.</p>' : '') +
+        (guest ? '<button class="btn" type="button" data-gate="save">' + T.saveCab + '</button>' : '') +
+        (guest ? '' : '<button class="btn ghost" type="button" id="rerun">' + T.rerun + '</button>') +
+        '<button class="btn ghost" type="button" id="pdf">' + T.pdf + '</button></div></div>' +
+    (st.lastError ? '<p class="err no-print" role="status">' + esc(T.lastErr(st.lastError)) + '</p>' : '') +
 
     '<div class="cols">' +
       '<section class="card" aria-labelledby="hs-h"><h3 id="hs-h" class="muted small" style="font-weight:600">Health Score</h3>' +
         '<div class="score">' + m.health + ' <span style="font-size:18px" class="muted">/ 100</span></div>' +
         '<table style="margin-top:8px"><tbody>' +
-          sigRow('Юніт-економіка', m.signals.unit, 'LTV:CAC ' + dec(m.ue.ratio) + '×') +
+          sigRow(T.unit, m.signals.unit, 'LTV:CAC ' + dec(m.ue.ratio) + '×') +
           sigRow('Messaging', s.messaging && s.messaging.signal, s.messaging ? s.messaging.score + ' / 100' : '') +
-          sigRow('Воронка і CTA', s.funnel && s.funnel.signal, s.funnel ? s.funnel.steps_to_pay + ' кроки до оплати' : '') +
-          sigRow('Tracking', s.tracking && s.tracking.signal, (s.tracking && s.tracking.found || []).join(', ') || 'нічого не знайдено') +
-          sigRow('Канали', s.channels && s.channels.signal, ((f.socials || []).length + (f.blog ? 1 : 0)) + ' знайдено') +
+          sigRow(T.funnelCta, s.funnel && s.funnel.signal, s.funnel ? T.stepsToPay(s.funnel.steps_to_pay) : '') +
+          sigRow('Tracking', s.tracking && s.tracking.signal, (s.tracking && s.tracking.found || []).join(', ') || T.nothingFound) +
+          sigRow(T.channels, s.channels && s.channels.signal, T.foundN((f.socials || []).length + (f.blog ? 1 : 0))) +
         '</tbody></table>' +
-        '<details style="margin-top:10px"><summary>Як рахується</summary><p class="small muted">Пʼять сигналів з вагами: юніт-економіка 30, messaging 20, воронка 20, tracking 15, канали 15. Зелений дає 100 балів, жовтий 50, червоний 0.</p></details>' +
+        '<details style="margin-top:10px"><summary>' + T.howScore + '</summary><p class="small muted">' + T.howScoreP + '</p></details>' +
       '</section>' +
-      '<section class="card" aria-labelledby="t3-h"><h3 id="t3-h" style="font-size:18px">Три дії на цей тиждень</h3><ol class="list">' +
-        (rep.actions || []).map((a) => '<li><b>' + esc(a.title) + '</b> <span class="pill n">' + esc(AREA[a.area] || a.area) + '</span><br><span class="small muted">' + esc(a.why) + '</span></li>').join('') +
+      '<section class="card" aria-labelledby="t3-h"><h3 id="t3-h" style="font-size:18px">' + T.actionsH + '</h3><ol class="list">' +
+        (rep.actions || []).map((a) => '<li><b>' + esc(a.title) + '</b> <span class="pill n">' + esc(T.area[a.area] || a.area) + '</span><br><span class="small muted">' + esc(a.why) + '</span></li>').join('') +
       '</ol></section>' +
     '</div>' +
 
     '<section class="card" aria-labelledby="pr-h"><div class="row" style="justify-content:space-between">' +
-      '<div><h3 id="pr-h" style="font-size:16px">Як ми вас бачимо</h3>' +
+      '<div><h3 id="pr-h" style="font-size:16px">' + T.profileH + '</h3>' +
       '<p class="small" style="margin:6px 0 0">' + esc(p.summary || '') + '</p>' +
       '<div class="row small" style="margin-top:8px">' + ['category', 'model', 'gtm', 'segment'].map((k) => p[k] ? '<span class="pill b">' + esc(p[k]) + '</span>' : '').join('') + '</div></div>' +
-      '<div class="row no-print">' + (confirmed ? '<span class="pill g">Профіль підтверджено</span>' :
-        '<button class="btn small" type="button" id="prof-ok">Так, усе вірно</button>') +
-        '<a class="btn ghost small" id="prof-fix" href="mailto:hello@veritess.com?subject=' + encodeURIComponent('Виправити профіль: ' + lead.domain) + '">Щось не так</a></div>' +
+      '<div class="row no-print">' + (confirmed ? '<span class="pill g">' + T.profileOk + '</span>' :
+        '<button class="btn small" type="button" id="prof-ok">' + T.profileYes + '</button>') +
+        '<a class="btn ghost small" id="prof-fix" href="mailto:hello@veritess.com?subject=' + encodeURIComponent(T.profileSubject(lead.domain)) + '">' + T.profileNo + '</a></div>' +
     '</div></section>' +
 
-    '<div class="tabs" role="tablist" aria-label="Розділи звіту">' +
+    '<div class="tabs" role="tablist" aria-label="' + T.tabsLabel + '">' +
       '<button class="tab" role="tab" id="tab-cmo" aria-controls="pane-cmo" aria-selected="' + (st.tab === 'cmo') + '" data-tab="cmo">CMO</button>' +
       '<button class="tab" role="tab" id="tab-cfo" aria-controls="pane-cfo" aria-selected="' + (st.tab === 'cfo') + '" data-tab="cfo">CFO</button></div>' +
 
     '<div id="pane-cmo" data-pane class="grid' + (st.tab === 'cmo' ? '' : ' hidden') + '" role="tabpanel" aria-labelledby="tab-cmo">' + cmoPane(s, f) + '</div>' +
     '<div id="pane-cfo" data-pane class="grid' + (st.tab === 'cfo' ? '' : ' hidden') + '" role="tabpanel" aria-labelledby="tab-cfo">' + cfoPane(m) + '</div>' +
-    '<p class="small muted print-only">Zlit Insights · zlit.io · звіт для ' + esc(lead.domain) + '</p>';
+    '<p class="small muted print-only">' + esc(T.printFoot(lead.domain)) + '</p>';
 
   show('report');
   bind(m);
@@ -269,64 +266,63 @@ function cmoPane(s, f) {
   const has = (kind) => trackers.some((t) => t.kind === kind);
   return '<div class="cols">' +
     '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Messaging</h3>' + pill(s.messaging && s.messaging.signal) + '</div>' +
-      '<p class="small muted">Перший екран і тексти лендінгу: ' + (s.messaging ? s.messaging.score : '—') + ' / 100.</p>' +
+      '<p class="small muted">' + T.msgP(s.messaging ? s.messaging.score : '—') + '</p>' +
       '<div>' + (checks.length ? checks.map((c) => '<div class="chk"><span class="dot ' + (c.pass ? 'ok' : 'no') + '" aria-hidden="true">' + (c.pass ? '✓' : '✕') + '</span>' +
-        '<div><b class="small">' + esc(c.label) + '</b><br><span class="small muted">' + esc(c.note) + '</span></div></div>').join('') : '<p class="muted small">Перевірок немає.</p>') + '</div></section>' +
+        '<div><b class="small">' + esc(c.label) + '</b><br><span class="small muted">' + esc(c.note) + '</span></div></div>').join('') : '<p class="muted small">' + T.noChecks + '</p>') + '</div></section>' +
     '<div class="grid">' +
-      '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Воронка і CTA</h3>' + pill(fn.signal) + '</div>' +
-        '<p class="small">Головний CTA: <b>' + esc(fn.primary_cta || 'не знайдено') + '</b>' + (fn.steps_to_pay ? ' · кроків до оплати: <b>' + fn.steps_to_pay + '</b>' : '') + '</p>' +
+      '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">' + T.funnelCta + '</h3>' + pill(fn.signal) + '</div>' +
+        '<p class="small">' + T.mainCta + '<b>' + esc(fn.primary_cta || T.notFound) + '</b>' + (fn.steps_to_pay ? T.stepsLabel + '<b>' + fn.steps_to_pay + '</b>' : '') + '</p>' +
         (fn.summary ? '<p class="small muted">' + esc(fn.summary) + '</p>' : '') +
         ((fn.friction || []).length ? '<ul class="list small">' + fn.friction.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + '</section>' +
       '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Tracking</h3>' + pill(s.tracking && s.tracking.signal) + '</div>' +
-        '<p class="small">' + (trackers.length ? 'Знайдено: <b>' + esc(trackers.map((t) => t.name).join(', ')) + '</b>' : 'На лендінгу не знайдено жодного трекера.') + '</p>' +
-        '<p class="small muted">' + (has('ads') ? 'Рекламний піксель є, CAC можна рахувати по каналах.' : 'Немає рекламного пікселя (Meta, Google Ads, LinkedIn): без нього не порахувати CAC по каналах.') + '</p></section>' +
-      '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Канали</h3>' + pill(s.channels && s.channels.signal) + '</div>' +
-        '<p class="small">' + ((f.socials || []).length ? 'Соцмережі: <b>' + esc(f.socials.join(', ')) + '</b>' : 'Посилань на соцмережі не знайдено.') + (f.blog ? ' · є блог' : ' · блогу не знайдено') + '</p></section>' +
-      '<section class="card"><h3 style="font-size:18px">Ціни</h3>' +
-        '<p class="small">' + ((f.prices || []).length ? 'Тарифи на сайті: <b>' + esc(f.prices.map((x) => '$' + x).join(', ')) + '</b> · ARPU ≈ <b>' + money(f.arpu) + '</b> (60/30/10 від найдешевшого)' : 'Цін на сайті не знайдено. ARPU взято з бенчмарку, впишіть свій на вкладці CFO.') + '</p>' +
-        '<p class="small muted">' + (f.trial ? 'Є безкоштовний trial.' : 'Trial не знайдено.') + '</p></section>' +
+        '<p class="small">' + (trackers.length ? T.trackFound + '<b>' + esc(trackers.map((t) => t.name).join(', ')) + '</b>' : T.trackNone) + '</p>' +
+        '<p class="small muted">' + (has('ads') ? T.adsYes : T.adsNo) + '</p></section>' +
+      '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">' + T.channels + '</h3>' + pill(s.channels && s.channels.signal) + '</div>' +
+        '<p class="small">' + ((f.socials || []).length ? T.socials + '<b>' + esc(f.socials.join(', ')) + '</b>' : T.socialsNone) + (f.blog ? T.blogYes : T.blogNo) + '</p></section>' +
+      '<section class="card"><h3 style="font-size:18px">' + T.prices + '</h3>' +
+        '<p class="small">' + ((f.prices || []).length ? T.plans + '<b>' + esc(f.prices.map((x) => '$' + x).join(', ')) + '</b> · ARPU ≈ <b>' + money(f.arpu) + '</b>' + T.arpuNote : T.noPrices) + '</p>' +
+        '<p class="small muted">' + (f.trial ? T.trialYes : T.trialNo) + '</p></section>' +
     '</div></div>';
 }
 
 function cfoPane(m) {
   const ue = m.ue, fu = m.funnel;
   const guest = st.mode === 'guest';
-  const unitTxt = { g: 'Економіка сходиться: LTV втричі більший за CAC і окупність до року.', y: 'Економіка на межі: або LTV:CAC нижче 3×, або окупність довша за рік.', r: 'Економіка не сходиться: клієнт коштує більше, ніж приносить.' };
-  return '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Юніт-економіка</h3>' + pill(m.signals.unit) + '</div>' +
-      '<p class="small muted">' + unitTxt[m.signals.unit] + '</p>' +
+  return '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">' + T.unit + '</h3>' + pill(m.signals.unit) + '</div>' +
+      '<p class="small muted">' + T.unitTxt[m.signals.unit] + '</p>' +
       '<div class="kpis">' +
-        kpi('LTV', money(ue.ltv), 'ARPU × маржа ÷ відтік') + kpi('Допустимий CAC', money(ue.cacMax), 'LTV ÷ 3') +
-        kpi('LTV:CAC', dec(ue.ratio) + '×', 'норма від 3×') + kpi('Окупність CAC', Number.isFinite(ue.payback) ? dec(ue.payback) + ' міс' : '—', 'CAC ÷ (ARPU × маржа), норма до 12') +
+        kpi('LTV', money(ue.ltv), T.howLtv) + kpi(T.cacMax, money(ue.cacMax), 'LTV ÷ 3') +
+        kpi('LTV:CAC', dec(ue.ratio) + '×', T.howRatio) + kpi(T.payback, Number.isFinite(ue.payback) ? dec(ue.payback) + T.months : '—', T.howPayback) +
       '</div>' +
-      '<h4 style="margin:18px 0 6px">Припущення</h4>' +
-      '<p class="small muted" style="margin:0 0 8px">' + (m.assumptions.some((a) => a.founder) ? 'Де немає ваших цифр, беремо' : 'Поки ви не внесли свої цифри, беремо') + ' медіану бенчмарку для вашої моделі (' + esc(m.model) + ').</p>' +
-      '<div class="scroll"><table><thead><tr><th>Показник</th><th>Значення</th><th>Діапазон ринку</th><th>Джерело</th></tr></thead><tbody>' +
+      '<h4 style="margin:18px 0 6px">' + T.assumH + '</h4>' +
+      '<p class="small muted" style="margin:0 0 8px">' + esc(T.assumP(m.assumptions.some((a) => a.founder), m.model)) + '</p>' +
+      '<div class="scroll"><table><thead><tr><th>' + T.thMetric + '</th><th>' + T.thValue + '</th><th>' + T.thRange + '</th><th>' + T.thSrc + '</th></tr></thead><tbody>' +
         m.assumptions.map((a) => {
-          const [name, hint, unit] = A_LABEL[a.key];
+          const [name, hint] = T.a[a.key], unit = UNIT[a.key];
           const val = unit === '$' ? '$' + fmtNum(a.value) : dec(a.value, a.value % 1 ? 1 : 0) + '%';
           const cell = st.editing
             ? '<input class="num-in" type="number" min="0" step="any" inputmode="decimal" data-key="' + a.key + '" value="' + (a.founder ? a.value : '') + '" placeholder="' + a.value + '" aria-label="' + name + '">'
             : '<b>' + val + '</b>';
           return '<tr><td>' + name + '<br><span class="small muted">' + hint + '</span></td><td>' + cell + '</td><td class="small muted">' + esc(a.range) + '</td>' +
-            '<td>' + (a.founder ? '<span class="pill g">ваші дані</span>' : '<span class="pill n">' + esc(a.src) + '</span>') + '</td></tr>';
+            '<td>' + (a.founder ? '<span class="pill g">' + T.yourData + '</span>' : '<span class="pill n">' + esc(T.src[a.src] || a.src) + '</span>') + '</td></tr>';
         }).join('') +
       '</tbody></table></div>' +
       '<div class="row no-print" style="margin-top:12px">' +
-        (st.editing ? '<button class="btn" type="button" id="a-save">Зберегти цифри</button><button class="btn ghost" type="button" id="a-cancel">Скасувати</button><span class="small muted">Порожнє поле повертає бенчмарк.</span>'
-          : (guest ? '<button class="btn" type="button" data-gate="edit">Внести свої цифри</button>' : '<button class="btn" type="button" id="a-edit">Внести свої цифри</button>')) +
+        (st.editing ? '<button class="btn" type="button" id="a-save">' + T.saveNums + '</button><button class="btn ghost" type="button" id="a-cancel">' + T.cancel + '</button><span class="small muted">' + T.emptyBack + '</span>'
+          : (guest ? '<button class="btn" type="button" data-gate="edit">' + T.enterNums + '</button>' : '<button class="btn" type="button" id="a-edit">' + T.enterNums + '</button>')) +
       '</div></section>' +
 
-    '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Зворотна воронка</h3>' +
-      '<div class="seg no-print" role="group" aria-label="Ціль MRR">' + TARGETS.map((t) => '<button type="button" data-target="' + t + '" aria-pressed="' + (t === st.target) + '">$' + t / 1000 + 'K</button>').join('') + '</div></div>' +
-      '<p class="small muted">Що потрібно щомісяця, щоб за 12 місяців вийти на <b>' + money(st.target) + ' MRR</b> з урахуванням відтоку.</p>' +
+    '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">' + T.rfH + '</h3>' +
+      '<div class="seg no-print" role="group" aria-label="' + T.rfTarget + '">' + TARGETS.map((t) => '<button type="button" data-target="' + t + '" aria-pressed="' + (t === st.target) + '">$' + t / 1000 + 'K</button>').join('') + '</div></div>' +
+      '<p class="small muted">' + T.rfP(money(st.target)) + '</p>' +
       '<div class="kpis">' +
-        kpi('Відвідувачів на місяць', fmtNum(fu.visitors), 'реєстрації ÷ конверсія лендінгу') + kpi('Реєстрацій на місяць', fmtNum(fu.signups), 'нові платні ÷ конверсія в оплату') +
-        kpi('Нових платних на місяць', fmtNum(fu.newPaid), 'приріст плюс заміна відтоку') + kpi('Бюджет на залучення', money(fu.budget) + '/міс', 'нові платні × CAC') +
-      '</div><p class="small muted" style="margin:10px 0 0">Потрібно ' + fmtNum(fu.customers) + ' платних клієнтів при ARPU ' + money(m.assumptions[0].value) + '.</p></section>';
+        kpi(T.visitors, fmtNum(fu.visitors), T.howVisitors) + kpi(T.signups, fmtNum(fu.signups), T.howSignups) +
+        kpi(T.newPaid, fmtNum(fu.newPaid), T.howNewPaid) + kpi(T.budget, money(fu.budget) + T.perMonth, T.howBudget) +
+      '</div><p class="small muted" style="margin:10px 0 0">' + T.rfNeed(fmtNum(fu.customers), money(m.assumptions[0].value)) + '</p></section>';
 }
 
 function kpi(label, value, how) {
-  return '<div class="kpi"><span class="small muted">' + label + '</span><b>' + value + '</b><details><summary>Як пораховано</summary><span class="small muted">' + how + '</span></details></div>';
+  return '<div class="kpi"><span class="small muted">' + label + '</span><b>' + value + '</b><details><summary>' + T.howCalc + '</summary><span class="small muted">' + how + '</span></details></div>';
 }
 
 // ========= Дії =========
@@ -367,7 +363,7 @@ async function saveAssumptions() {
     const k = el.dataset.key, raw = el.value.trim();
     if (raw === '') { if (st.overrides[k] !== undefined) del.push(k); continue; }
     const v = Number(raw.replace(',', '.'));
-    if (!Number.isFinite(v) || v < 0 || v > 1000000 || (A_LABEL[k][2] === '%' && v > 100)) { toast('Перевірте значення: ' + A_LABEL[k][0]); el.focus(); return; }
+    if (!Number.isFinite(v) || v < 0 || v > 1000000 || (UNIT[k] === '%' && v > 100)) { toast(T.checkVal(T.a[k][0])); el.focus(); return; }
     if (st.overrides[k] !== v) up.push({ lead_id: st.lead.id, key: k, value: v });
   }
   $('a-save').disabled = true;
@@ -375,41 +371,33 @@ async function saveAssumptions() {
   if (up.length) res.push(await sb.from('assumption_overrides').upsert(up, { onConflict: 'lead_id,key' }));
   if (del.length) res.push(await sb.from('assumption_overrides').delete().eq('lead_id', st.lead.id).in('key', del));
   const err = res.find((r) => r.error);
-  if (err) { toast('Не вдалося зберегти: ' + err.error.message); $('a-save').disabled = false; return; }
+  if (err) { toast(T.saveFail + err.error.message); $('a-save').disabled = false; return; }
   for (const r of up) st.overrides[r.key] = r.value;
   for (const k of del) delete st.overrides[k];
   if (up.length || del.length) track('assumption_edited', { keys: up.map((r) => r.key).concat(del) });
   st.editing = false;
-  toast('Цифри збережено, звіт перераховано');
+  toast(T.numsSaved);
   render();
 }
 
 // ========= Вхід (gate) =========
-const GATE_WHY = {
-  save: 'Збережіть кабінет, щоб повертатися до звіту будь-коли, навіть коли посилання перестане діяти.',
-  edit: 'Щоб внести свої цифри і перерахувати економіку, увійдіть. Звіт привʼяжеться до вашого акаунта.',
-  pdf: 'PDF доступний після входу. Це безкоштовно, звіт привʼяжеться до вашого акаунта.',
-  start: 'Увійдіть, і аналіз почнеться одразу. Це безкоштовно, звіт збережеться у вашому кабінеті.',
-  expired: 'Увійдіть акаунтом, до якого привʼязали кабінет.', none: 'Увійдіть акаунтом, до якого привʼязали кабінет.',
-};
 function openGate(reason) {
-  $('g-why').textContent = GATE_WHY[reason] || GATE_WHY.save;
-  $('g-h').textContent = reason === 'start' ? 'Увійдіть, щоб отримати звіт' : st.mode === 'guest' ? 'Збережіть кабінет' : 'Вхід у кабінет';
+  $('g-why').textContent = T.gateWhy[reason] || T.gateWhy.save;
+  $('g-h').textContent = reason === 'start' ? T.gateStartH : st.mode === 'guest' ? T.gateSaveH : T.gateSigninH;
   $('g-consent').parentElement.classList.toggle('hidden', st.mode !== 'guest' && reason !== 'start');
   $('g-msg').textContent = '';
   $('gate').classList.remove('hidden'); $('shade').classList.remove('hidden');
-  $('g-google').focus();
+  $('g-email').focus();
   if (st.mode === 'guest' || reason === 'start') track('gate_shown', { reason });
 }
 function closeGate() { $('gate').classList.add('hidden'); $('shade').classList.add('hidden'); }
 function rememberConsent() { try { localStorage.setItem(CONSENT_KEY, $('g-consent').checked ? '1' : '0'); } catch { /* немає сховища */ } }
-const redirectTo = () => location.origin + '/app/';
+const redirectTo = () => location.origin + '/app/?lang=' + LANG; // мова переживе перехід з листа, навіть на іншому пристрої
 
-$('g-google').addEventListener('click', () => { rememberConsent(); sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } }); });
 $('g-form').addEventListener('submit', async (e) => {
   e.preventDefault(); rememberConsent();
   const { error } = await sb.auth.signInWithOtp({ email: $('g-email').value.trim(), options: { emailRedirectTo: redirectTo() } });
-  $('g-msg').textContent = error ? 'Не вдалося надіслати: ' + error.message : 'Готово. Відкрийте лист у цьому ж браузері і перейдіть за посиланням.';
+  $('g-msg').textContent = error ? T.sendFail + (/rate limit/i.test(error.message) ? T.rateLimit : error.message) : T.gateSent;
 });
 $('g-later').addEventListener('click', closeGate);
 $('shade').addEventListener('click', closeGate);
@@ -421,4 +409,5 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'SIGNED_IN' && session && (!st.user || st.user.id !== session.user.id)) { closeGate(); boot(); }
 });
 
+$('expired-ask').href = 'mailto:hello@veritess.com?subject=' + encodeURIComponent(T.expiredSubject);
 boot();

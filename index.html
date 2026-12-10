@@ -68,6 +68,10 @@ header{position:sticky;top:12px;z-index:30;max-width:1360px;margin:12px auto 0;p
 .lang button{height:38px;min-width:44px;padding:0 12px;border:0;border-radius:999px;font-size:14px;font-weight:700;background:transparent;color:#fff}
 .lang button[aria-pressed="true"]{background:#fff;color:var(--blue)}
 .cta{display:flex;align-items:center;gap:12px;background:var(--yolk);color:var(--ink);border:0;font-weight:700;font-size:15px;padding:0 5px 0 20px;height:46px;border-radius:999px}
+.acc{display:flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:999px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.acc:hover{color:#fff;background:rgba(255,255,255,.12)}
+.acc svg{display:none}
+@media (max-width:1100px){.brand-sub{display:none !important}.acc{width:46px;padding:0;justify-content:center}.acc svg{display:block}.acc-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .frame{max-width:1384px;margin:-70px auto 0;padding:6px;border-radius:36px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
 .hero{position:relative;border-radius:30px;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 85% 10%,#4B4BF0 0%,#2D2DE0 45%,#1F1FB0 100%)}
 .hero-in{padding-top:120px;padding-bottom:56px;display:flex;gap:48px;flex-wrap:wrap;align-items:center}
@@ -237,6 +241,7 @@ header{padding:0 10px}
 .ach{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
 .brand-sub,.cta-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cta{padding:0 5px;gap:0}
+.acc{width:46px;padding:0;justify-content:center}.acc svg{display:block}.acc-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .bar{padding-left:16px}
 .lang button{min-width:40px;padding:0 10px}
 .nav a{font-size:14px;padding:0 10px}
@@ -260,6 +265,7 @@ header{padding:0 10px}
 <a href="#top" class="brand"><img src="/assets/zlit-logo-on-dark.svg" alt="Zlit" width="64" height="29" style="display:block;height:29px;width:auto"><span class="brand-sub" style="font-size:14px;color:#C9C9FF">інкубатор стартапів</span></a>
 <nav class="nav" aria-label="Навігація"><a href="#catalog" data-nav="catalog" aria-current="page">Каталог</a><a href="#growth" data-nav="growth">Як ростуть</a><a href="#faq" data-nav="faq">FAQ</a></nav>
 <div class="lang" role="group" aria-label="Мова"><button type="button" data-lang="uk" aria-pressed="true">UA</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+<a class="acc" href="/app/?lang=uk" title="Реєстрація і вхід у кабінет Zlit Insights"><span class="acc-t">Зареєструватися</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
 <button type="button" class="cta" data-action="open-form" aria-haspopup="dialog"><span class="cta-t">Додати стартап</span><span class="icon-circle" style="width:36px;height:36px;background:#17174A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFC93C" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span></button>
 </div></header>
 <div id="top" style="padding:0 12px"><div class="frame"><section class="hero"><div class="wrap hero-in">
@@ -432,7 +438,7 @@ let STARTUPS = [
 const T = {
 uk:{docTitle:'Стартапи раннього етапу: каталог для інвесторів | Zlit',metaDesc:'Міжнародний каталог стартапів раннього етапу. Фаундери з різних країн додають проєкт за хвилину, інвестори та бізнес-ангели знаходять нові команди. Zlit.',ogAlt:'Zlit — вирощуємо стартапи до єдинорогів',
 h1Kicker:'Міжнародний каталог стартапів',about:'Zlit — міжнародний каталог стартапів раннього етапу. Фаундери безкоштовно додають проєкт за хвилину, а інвестори й бізнес-ангели знаходять нові команди. Перегляди, лайки й переходи на сайт вирощують маскота кожного стартапу від яйця до єдинорога, а найпомітніші стартапи піднімаються в тижневому рейтингу.',noscript:'Щоб лайкати стартапи, шукати в каталозі й додати свій проєкт, увімкніть JavaScript. Питання: '+CONTACT_EMAIL+'.',
-brandSub:'інкубатор стартапів',navLabel:'Навігація',navCatalog:'Каталог',navGrowth:'Як ростуть',langLabel:'Мова',cta:'Додати стартап',
+brandSub:'інкубатор стартапів',navLabel:'Навігація',navCatalog:'Каталог',navGrowth:'Як ростуть',langLabel:'Мова',cta:'Додати стартап',acc:'Зареєструватися',accHint:'Реєстрація і вхід у кабінет Zlit Insights',
 chip:'Набір у каталог відкрито',title1:'Вирощуємо стартапи до',titleAccent:'єдинорогів',sub:'Кожен стартап у каталозі вирощує свого єдинорога. Переглядайте, лайкайте й переходьте на сайти — так маскоти ростуть, а найпомітніші стартапи піднімаються вгору.',
 heroCta:'Дивитися каталог',heroCta2:'Як ростуть маскоти',heroCta2Sub:'Від яйця до єдинорога за 5 стадій',statStartups:'стартапів у каталозі',sotd:'Стартап дня',podiumTitle:'Найпопулярніші цього тижня',
 catalogTitle:'Каталог',demo:'Демо-картки',sortLabel:'Сортування',sortPopular:'Популярні',sortNew:'Нові',periodLabel:'Період',pW:'Тиждень',pM:'Місяць',pA:'Весь час',
@@ -457,7 +463,7 @@ errRequired:'Заповніть це поле',errEmail:'Перевірте emai
 okTitle:'Стартап додано',okText:(n,e)=>n+' з’явиться в каталозі після модерації, до 2 робочих днів. Підтвердження прийде на '+e+'.',okEgg:'Ваш маскот поки що яйце. Поділіться посиланням на каталог, щоб він швидше вилупився.',shareLinkedin:'Поділитися в LinkedIn'},
 en:{docTitle:'Early-stage startup catalog for investors — Zlit',metaDesc:'An international catalog of early-stage startups. Founders from any country list a project in a minute; investors and business angels discover new teams. Zlit.',ogAlt:'Zlit — growing startups into unicorns',
 h1Kicker:'International startup catalog',about:'Zlit is an international catalog of early-stage startups. Founders list a project for free in a minute, and investors and business angels discover new teams. Views, likes and website visits grow each startup’s mascot from an egg to a unicorn, and the most noticed startups rise in the weekly ranking.',noscript:'To like startups, search the catalog and add your own, please enable JavaScript. Questions: '+CONTACT_EMAIL+'.',
-brandSub:'startup incubator',navLabel:'Navigation',navCatalog:'Catalog',navGrowth:'How they grow',langLabel:'Language',cta:'Add startup',
+brandSub:'startup incubator',navLabel:'Navigation',navCatalog:'Catalog',navGrowth:'How they grow',langLabel:'Language',cta:'Add startup',acc:'Sign up',accHint:'Sign up or sign in to your Zlit Insights cabinet',
 chip:'The catalog is open for startups',title1:'Growing startups into',titleAccent:'unicorns',sub:'Every startup in the catalog raises its own unicorn. Browse, like and visit websites — mascots grow and the most noticed startups rise to the top.',
 heroCta:'Browse the catalog',heroCta2:'How mascots grow',heroCta2Sub:'From egg to unicorn in 5 stages',statStartups:'startups in the catalog',sotd:'Startup of the day',podiumTitle:'Most popular this week',
 catalogTitle:'Catalog',demo:'Demo cards',sortLabel:'Sort',sortPopular:'Popular',sortNew:'New',periodLabel:'Period',pW:'Week',pM:'Month',pA:'All time',
@@ -693,6 +699,7 @@ function renderApp(){
 <a href="#top" class="brand"><img src="/assets/zlit-logo-on-dark.svg" alt="Zlit" width="64" height="29" style="display:block;height:29px;width:auto"><span class="brand-sub" style="font-size:14px;color:#C9C9FF">${L.brandSub}</span></a>
 <nav class="nav" aria-label="${L.navLabel}">${navItems}</nav>
 <div class="lang" role="group" aria-label="${L.langLabel}"><button type="button" data-lang="uk" aria-pressed="${S.lang==='uk'}">UA</button><button type="button" data-lang="en" aria-pressed="${S.lang==='en'}">EN</button></div>
+<a class="acc" href="/app/?lang=${S.lang}" title="${L.accHint}"><span class="acc-t">${L.acc}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
 <button type="button" class="cta" data-action="open-form" aria-haspopup="dialog"><span class="cta-t">${L.cta}</span><span class="icon-circle" style="width:36px;height:36px;background:#17174A">${plus('#FFC93C')}</span></button>
 </div></header>
 <div id="top" style="padding:0 12px"><div class="frame"><section class="hero"><div class="wrap hero-in">

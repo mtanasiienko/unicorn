@@ -27,7 +27,6 @@
       <form id="f-signin" class="grid" style="gap:12px">
         <div><label for="si-email">Email</label><input id="si-email" type="email" required autocomplete="email"></div>
         <button class="btn" type="submit">Надіслати посилання</button>
-        <button id="si-google" class="btn ghost" type="button">Увійти через Google</button>
         <p id="si-msg" class="small muted" role="status"></p>
       </form>
     </section>
@@ -49,6 +48,8 @@
           <div class="field"><label for="a-name">Імʼя фаундера</label><input id="a-name" required maxlength="80" autocomplete="off"></div>
           <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="off"></div>
           <div class="field" style="flex-basis:260px"><label for="a-url">Лендінг</label><input id="a-url" required placeholder="teplo.app" autocomplete="off" inputmode="url"></div>
+          <div class="field" style="flex:0 1 130px"><label for="a-lang">Мова звіту</label>
+            <select id="a-lang"><option value="uk" selected>UA</option><option value="en">EN</option></select></div>
           <div class="field" style="flex:0 1 150px"><label for="a-target">Ціль MRR</label>
             <select id="a-target"><option value="5000">$5K</option><option value="10000" selected>$10K</option><option value="25000">$25K</option><option value="50000">$50K</option></select></div>
           <button class="btn" type="submit" id="a-submit">Згенерувати звіт</button>
