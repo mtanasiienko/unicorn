@@ -42,9 +42,9 @@ select t_ok(get_report_by_token('wrong-token-wrong-token') is null, 'wrong token
 select t_ok((get_report_by_token(:'token') -> 'lead' ->> 'founder_name') = 'Олена', 'guest reads report by token');
 select t_ok((get_report_by_token(:'token') -> 'report' ->> 'health')::int = 65, 'guest sees health');
 select log_event('report_viewed', '{"tab":"cmo"}', :'token');
-select t_ok((select count(*) from events) = 0, 'anon cannot read events');
+select t_ok((select count(*) from insights_events) = 0, 'anon cannot read events');
 do $$ begin
-  insert into events (name) values ('signed_up');
+  insert into insights_events (name) values ('signed_up');
   raise exception 'FAIL: anon inserted event directly';
 exception when others then
   if sqlerrm like 'FAIL:%' then raise; end if;
@@ -52,7 +52,7 @@ end $$;
 reset role;
 select t_ok((select status from leads) = 'opened', 'status opened after first view');
 select t_ok((select opened_at from leads) is not null, 'opened_at set');
-select t_ok((select count(*) from events where lead_id is not null) = 1, 'event logged with lead');
+select t_ok((select count(*) from insights_events where lead_id is not null) = 1, 'event logged with lead');
 
 -- Фаундер входить і привʼязує лід
 set role authenticated;
