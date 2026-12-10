@@ -186,12 +186,20 @@ try {
   // 4д. Персональне посилання на англомовного ліда: кабінет англійською
   {
     const db = { leads: [Object.assign(lead(), { lang: 'en' })], reports: [TEPLO_REPORT], overrides: [] };
-    const { page, ctx } = await pageWith(db);
+    const { page, log, ctx } = await pageWith(db);
     await page.goto(BASE + '/r/#' + TOKEN);
     await page.getByRole('heading', { name: 'Олена, your cabinet is ready' }).waitFor();
     await page.getByRole('button', { name: 'Save cabinet' }).click();
     await page.getByRole('dialog').getByRole('heading', { name: 'Save your cabinet' }).waitFor();
     await page.screenshot({ path: join(OUT, 'cabinet-en-gate.png') });
+    // Лист входу веде на чисту адресу /app/ (Supabase пускає лише точні Redirect URLs), мова лишається в браузері
+    await page.getByLabel('Email').fill('olena@teplo.test');
+    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+    await page.getByText('Done. Open the email in this same browser').waitFor();
+    const otp = log.find((r) => r.path === '/auth/v1/otp');
+    assert.ok(otp, 'запит на лист входу');
+    assert.equal(new URLSearchParams(otp.query).get('redirect_to'), BASE + '/app/', 'redirect_to без ?lang=');
+    assert.equal(await page.evaluate(() => localStorage.getItem('vt_lang')), '"en"', 'мова запамʼятована перед листом');
     await ctx.close();
   }
 
