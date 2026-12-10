@@ -9,7 +9,7 @@
 --   reports               — звіти аналізу лендінгу (версія на кожен аудит);
 --   assumption_overrides  — цифри фаундера замість бенчмарків;
 --   benchmarks            — бенчмарки за моделлю і категорією (seed нижче, цифри треба перевірити);
---   waitlist, events      — лист очікування платного плану й події продуктової аналітики.
+--   waitlist, insights_events — лист очікування платного плану й події продуктової аналітики.
 --
 -- Безпека: усі таблиці під Row Level Security.
 --   Адмін бачить і змінює все. Фаундер після входу бачить лише свої ліди, звіти й цифри.
@@ -179,7 +179,7 @@ create policy waitlist_admin_read on public.waitlist
 
 -- ========= Події аналітики =========
 -- Пишуться лише через log_event, напряму таблиця закрита.
-create table if not exists public.events (
+create table if not exists public.insights_events (
   id         bigint generated always as identity primary key,
   lead_id    uuid references public.leads (id) on delete cascade,
   user_id    uuid,
@@ -189,11 +189,11 @@ create table if not exists public.events (
   props      jsonb not null default '{}'::jsonb check (pg_column_size(props) <= 2000),
   created_at timestamptz not null default now()
 );
-create index if not exists events_name_idx on public.events (name, created_at desc);
-alter table public.events enable row level security;
+create index if not exists insights_events_name_idx on public.insights_events (name, created_at desc);
+alter table public.insights_events enable row level security;
 
-drop policy if exists events_admin_read on public.events;
-create policy events_admin_read on public.events
+drop policy if exists insights_events_admin_read on public.insights_events;
+create policy insights_events_admin_read on public.insights_events
   for select to authenticated using (public.is_insights_admin());
 
 -- ========= Функції =========
@@ -339,10 +339,10 @@ begin
     v_lead := p_lead;
   end if;
   -- Простий захист від флуду: не більше 300 подій на лід за годину.
-  if v_lead is not null and (select count(*) from events where lead_id = v_lead and created_at > now() - interval '1 hour') >= 300 then
+  if v_lead is not null and (select count(*) from insights_events where lead_id = v_lead and created_at > now() - interval '1 hour') >= 300 then
     return;
   end if;
-  insert into events (lead_id, user_id, name, props)
+  insert into insights_events (lead_id, user_id, name, props)
   values (v_lead, auth.uid(), p_name, coalesce(p_props, '{}'::jsonb));
 end;
 $$;
