@@ -37,12 +37,20 @@ end $$;
 reset role;
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);
-select t_ok((select count(*) from leads) = 0, 'anon sees no leads');
+do $$ declare n int; begin
+  select count(*) into n from leads;
+  if n <> 0 then raise exception 'FAIL: anon sees leads'; end if;
+exception when insufficient_privilege then null;  -- без grant для anon: ще надійніше, ніж RLS
+end $$;
 select t_ok(get_report_by_token('wrong-token-wrong-token') is null, 'wrong token gives null');
 select t_ok((get_report_by_token(:'token') -> 'lead' ->> 'founder_name') = 'Олена', 'guest reads report by token');
 select t_ok((get_report_by_token(:'token') -> 'report' ->> 'health')::int = 65, 'guest sees health');
 select log_event('report_viewed', '{"tab":"cmo"}', :'token');
-select t_ok((select count(*) from insights_events) = 0, 'anon cannot read events');
+do $$ declare n int; begin
+  select count(*) into n from insights_events;
+  if n <> 0 then raise exception 'FAIL: anon reads events'; end if;
+exception when insufficient_privilege then null;
+end $$;
 do $$ begin
   insert into insights_events (name) values ('signed_up');
   raise exception 'FAIL: anon inserted event directly';

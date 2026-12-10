@@ -11,5 +11,7 @@ do $$ begin
 end $$;
 grant usage on schema public, auth, extensions to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
+-- Як у продакшн-проєкті: нові таблиці не відкриваються anon/authenticated автоматично,
+-- insights.sql видає права явно. Так тести ловлять забутий grant ("permission denied for table ...").
+alter default privileges in schema public grant references, trigger, truncate on tables to anon, authenticated;
 alter default privileges in schema public grant all on sequences to anon, authenticated;

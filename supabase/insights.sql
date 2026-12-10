@@ -434,6 +434,14 @@ begin
 end;
 $$;
 
+-- Права на таблиці для Data API. Нові таблиці в Supabase не відкриваються anon/authenticated автоматично,
+-- тому видаємо лише те, що потрібно адмінці й кабінету. Які саме рядки видно, і далі вирішує RLS вище.
+grant select on public.benchmarks to anon, authenticated;
+grant insert, update, delete on public.benchmarks to authenticated;
+grant select, insert, update, delete on public.leads, public.reports, public.assumption_overrides to authenticated;
+grant select, insert, delete on public.waitlist to authenticated;
+grant select on public.insights_admins, public.insights_events to authenticated;
+
 -- Права: функції для гостей відкриті anon, решта — лише тим, хто увійшов.
 revoke all on function public.issue_lead_link(uuid) from public, anon;
 revoke all on function public.insights_lead_by_token(text) from public, anon, authenticated;
