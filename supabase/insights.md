@@ -27,7 +27,7 @@
 | `assumption_overrides` | Цифри фаундера замість бенчмарків |
 | `benchmarks` | Бенчмарки за моделлю (B2C, B2B-SMB, B2B-MM) і категорією |
 | `waitlist` | Хто натиснув «Хочу платний план» |
-| `events` | Події продуктової аналітики з PRD |
+| `insights_events` | Події продуктової аналітики з PRD |
 | `insights_admins` | Хто має доступ до адмінки |
 
 Функції: `issue_lead_link` (адмін випускає персональне посилання), `get_report_by_token` (гість читає звіт),
@@ -93,7 +93,7 @@
      Далі фаундер заходить на `zlit.io/app/` своїм акаунтом.
    - Свої цифри фаундера пишуться в `assumption_overrides`, порожнє поле повертає бенчмарк.
    - PDF: друк сторінки в браузері (обидві вкладки, без кнопок).
-   - Події в `events`: link_opened, report_viewed, tab_switched, profile_confirmed, assumption_edited, gate_shown, signed_up, pdf_exported.
+   - Події в `insights_events`: link_opened, report_viewed, tab_switched, profile_confirmed, assumption_edited, gate_shown, signed_up, pdf_exported.
    - «Щось не так» у профілі відкриває лист на hello@veritess.com; правите профіль ви в адмінці.
 
 Перевірка без Supabase: `node tools/e2e/cabinet.mjs` (моки Supabase, Chrome).

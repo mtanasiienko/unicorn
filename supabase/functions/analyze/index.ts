@@ -338,10 +338,16 @@ export const DENY_TEXT: Record<string, string> = {
   "global limit": "Сьогодні забагато запитів. Спробуйте завтра або напишіть нам",
 };
 
-function cors(req: Request): Record<string, string> {
+// supabase-js (functions.invoke) додає x-client-info, а за потреби x-region: без них у списку браузер зупиняється на preflight.
+export function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") || "";
   return ALLOWED_ORIGINS.some((re) => re.test(o))
-    ? { "access-control-allow-origin": o, "access-control-allow-headers": "authorization, apikey, content-type", "vary": "origin" }
+    ? {
+      "access-control-allow-origin": o,
+      "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, x-region",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "vary": "origin",
+    }
     : {};
 }
 

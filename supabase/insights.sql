@@ -9,7 +9,7 @@
 --   reports               — звіти аналізу лендінгу (версія на кожен аудит);
 --   assumption_overrides  — цифри фаундера замість бенчмарків;
 --   benchmarks            — бенчмарки за моделлю і категорією (seed нижче, цифри треба перевірити);
---   waitlist, events      — лист очікування платного плану й події продуктової аналітики.
+--   waitlist, insights_events — лист очікування платного плану й події продуктової аналітики.
 --
 -- Безпека: усі таблиці під Row Level Security.
 --   Адмін бачить і змінює все. Фаундер після входу бачить лише свої ліди, звіти й цифри.
@@ -180,7 +180,7 @@ create policy waitlist_admin_read on public.waitlist
 
 -- ========= Події аналітики =========
 -- Пишуться лише через log_event, напряму таблиця закрита.
-create table if not exists public.events (
+create table if not exists public.insights_events (
   id         bigint generated always as identity primary key,
   lead_id    uuid references public.leads (id) on delete cascade,
   user_id    uuid,
@@ -190,11 +190,11 @@ create table if not exists public.events (
   props      jsonb not null default '{}'::jsonb check (pg_column_size(props) <= 2000),
   created_at timestamptz not null default now()
 );
-create index if not exists events_name_idx on public.events (name, created_at desc);
-alter table public.events enable row level security;
+create index if not exists insights_events_name_idx on public.insights_events (name, created_at desc);
+alter table public.insights_events enable row level security;
 
-drop policy if exists events_admin_read on public.events;
-create policy events_admin_read on public.events
+drop policy if exists insights_events_admin_read on public.insights_events;
+create policy insights_events_admin_read on public.insights_events
   for select to authenticated using (public.is_insights_admin());
 
 -- ========= Функції =========
@@ -340,10 +340,10 @@ begin
     v_lead := p_lead;
   end if;
   -- Простий захист від флуду: не більше 300 подій на лід за годину.
-  if v_lead is not null and (select count(*) from events where lead_id = v_lead and created_at > now() - interval '1 hour') >= 300 then
+  if v_lead is not null and (select count(*) from insights_events where lead_id = v_lead and created_at > now() - interval '1 hour') >= 300 then
     return;
   end if;
-  insert into events (lead_id, user_id, name, props)
+  insert into insights_events (lead_id, user_id, name, props)
   values (v_lead, auth.uid(), p_name, coalesce(p_props, '{}'::jsonb));
 end;
 $$;
@@ -362,8 +362,8 @@ do $$ begin
   alter table public.leads add constraint leads_source_check check (source in ('admin', 'self'));
 exception when duplicate_object then null; end $$;
 
-alter table public.events drop constraint if exists events_name_check;
-alter table public.events add constraint events_name_check check (name in (
+alter table public.insights_events drop constraint if exists insights_events_name_check;
+alter table public.insights_events add constraint insights_events_name_check check (name in (
   'link_opened', 'report_viewed', 'tab_switched', 'profile_confirmed', 'assumption_edited',
   'gate_shown', 'signed_up', 'pdf_exported', 'waitlist_joined', 'self_started', 'analysis_rerun'));
 
@@ -441,6 +441,14 @@ begin
   return null;
 end;
 $$;
+
+-- Права на таблиці для Data API. Нові таблиці в Supabase не відкриваються anon/authenticated автоматично,
+-- тому видаємо лише те, що потрібно адмінці й кабінету. Які саме рядки видно, і далі вирішує RLS вище.
+grant select on public.benchmarks to anon, authenticated;
+grant insert, update, delete on public.benchmarks to authenticated;
+grant select, insert, update, delete on public.leads, public.reports, public.assumption_overrides to authenticated;
+grant select, insert, delete on public.waitlist to authenticated;
+grant select on public.insights_admins, public.insights_events to authenticated;
 
 -- Права: функції для гостей відкриті anon, решта — лише тим, хто увійшов.
 revoke all on function public.issue_lead_link(uuid) from public, anon;
