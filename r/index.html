@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Zlit Insights: ваш кабінет</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script>
+// Персональне посилання zlit.io/r/#<токен>: зберігаємо токен у браузері й відкриваємо кабінет без токена в адресі.
+(function () {
+  var t = (location.hash || '').slice(1);
+  if (/^[A-Za-z0-9_-]{16,128}$/.test(t)) {
+    try { localStorage.setItem('zlit_insights_token', t); sessionStorage.setItem('zlit_insights_opened', '1'); } catch (e) {}
+  }
+  location.replace('/app/');
+})();
+</script>
+</head>
+<body><p><a href="/app/">Відкрити кабінет</a></p></body>
+</html>

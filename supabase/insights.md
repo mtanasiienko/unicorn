@@ -76,5 +76,25 @@
    зʼявиться бал. «Звіт і посилання» відкриває звіт: там можна виправити профіль, якщо AI помилився, і створити персональне посилання.
    Посилання показується один раз. Кнопка «Копіювати» або «Надіслати листом» переводить лід у статус «Надіслано».
 
-Посилання має вигляд `zlit.io/r/#<токен>`. Сторінку кабінету, яку воно відкриває, додає етап 5.
+Посилання має вигляд `zlit.io/r/#<токен>`. Сторінку кабінету, яку воно відкриває, описано нижче (етапи 5–6).
 Перевірка без Supabase: `npm i --no-save playwright && node tools/e2e/admin.mjs` (моки Supabase, Chrome).
+
+## Етапи 5–6: кабінет фаундера (`zlit.io/r/` і `zlit.io/app/`)
+
+1. **Redirect URL.** Authentication → URL Configuration → Redirect URLs: додайте `https://zlit.io/app/`.
+2. **Вхід через Google** (за бажанням, magic link працює й без нього). Authentication → Sign In / Providers → Google:
+   увімкніть і вставте Client ID та Client Secret з Google Cloud Console (OAuth client типу Web application,
+   Authorized redirect URI: `https://mjdamwkevwkqtlfukcev.supabase.co/auth/v1/callback`). Секрет вводиться лише в Supabase.
+3. **Як це працює.**
+   - `zlit.io/r/#<токен>` кладе токен у браузер і одразу відкриває `/app/`, токен в адресі не лишається.
+   - Гість бачить готовий звіт: Health Score, три дії, профіль, вкладки CMO і CFO, зворотну воронку з вибором цілі.
+   - «Зберегти кабінет», «Внести свої цифри» і PDF просять увійти (Google або посилання на пошту) і пропонують необовʼязкову
+     згоду на анонімне використання цифр для бенчмарків (зберігається в `user_metadata.benchmark_consent`).
+   - Після входу звіт привʼязується до акаунта (`claim_lead`), посилання перестає діяти, лід стає «Активувався».
+     Далі фаундер заходить на `zlit.io/app/` своїм акаунтом.
+   - Свої цифри фаундера пишуться в `assumption_overrides`, порожнє поле повертає бенчмарк.
+   - PDF: друк сторінки в браузері (обидві вкладки, без кнопок).
+   - Події в `events`: link_opened, report_viewed, tab_switched, profile_confirmed, assumption_edited, gate_shown, signed_up, pdf_exported.
+   - «Щось не так» у профілі відкриває лист на hello@veritess.com; правите профіль ви в адмінці.
+
+Перевірка без Supabase: `node tools/e2e/cabinet.mjs` (моки Supabase, Chrome).

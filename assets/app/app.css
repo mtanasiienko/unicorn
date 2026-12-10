@@ -47,3 +47,35 @@ td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:middle}
 .shade{position:fixed;inset:0;background:rgba(23,23,74,.28);z-index:39}
 .list{margin:0;padding-left:20px}.list li{margin:6px 0}
 @media (max-width:640px){.wrap{padding:16px 12px 48px}.card{padding:16px;border-radius:18px}td,th{padding:10px 6px}}
+/* Кабінет фаундера (етапи 5–6) */
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;z-index:40;background:rgba(248,248,255,.97)}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:500;font-size:14px;margin:14px 0 0}
+.check input{width:18px;min-height:18px;height:18px;margin-top:2px;flex:none}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid var(--line)}
+.tab{border:0;background:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;min-height:44px;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--blue);color:#fff}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi b{display:block;font:800 24px 'Plus Jakarta Sans',sans-serif;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.step{background:rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;font-size:14px}
+.step b{display:block}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid #CFCBE6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chk{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.chk:first-child{border-top:0}
+.chk .dot{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800}
+.dot.ok{background:var(--gbg);color:var(--g)}.dot.no{background:var(--rbg);color:var(--r)}
+.num-in{width:110px;min-height:38px;padding:7px 10px}
+details summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:14px}
+.print-only{display:none}
+@media print{
+  html,body{background:#fff}
+  .no-print,.toast,.shade,.modal,.tabs{display:none !important}
+  .card{box-shadow:none;backdrop-filter:none;border:1px solid #ddd;break-inside:avoid}
+  .accent{background:#2D2DE0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  [data-pane]{display:grid !important}
+  .print-only{display:block}
+}
