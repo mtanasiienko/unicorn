@@ -374,7 +374,8 @@ async function handle(req: Request): Promise<Response> {
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return json(500, { error: "ANTHROPIC_API_KEY не задано в секретах функції" });
 
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const { data: lead } = await sb.from("leads").select("id, url, status, lang").eq("id", leadId).maybeSingle();
+  const { data: lead, error: leadErr } = await sb.from("leads").select("id, url, status, lang").eq("id", leadId).maybeSingle();
+  if (leadErr) return json(500, { error: "База даних: " + leadErr.message }); // напр. немає grant для service_role
   if (!lead) return json(404, { error: "lead not found" });
   const url = siteUrl(lead.url);
   if (!url) return json(400, { error: "URL ліда не схожий на публічний сайт" });

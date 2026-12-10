@@ -136,3 +136,14 @@ select t_ok(insights_can_analyze(:'self_lead') = 'daily limit', 'daily limit 3')
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 select t_ok(insights_can_analyze(:'self_lead') is null, 'admin has no limit');
 reset role;
+
+-- service_role (Edge Function analyze) читає лід і пише звіт
+reset role;
+set role service_role;
+select t_ok((select count(*) from leads) >= 1, 'service_role reads leads');
+insert into reports (lead_id, version, status) select id, 99, 'running' from leads limit 1;
+update reports set status = 'failed' where version = 99;
+update leads set status = status;
+select t_ok((select count(*) from benchmarks) = 15, 'service_role reads benchmarks');
+reset role;
+

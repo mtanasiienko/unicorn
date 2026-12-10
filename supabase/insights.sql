@@ -449,6 +449,9 @@ grant insert, update, delete on public.benchmarks to authenticated;
 grant select, insert, update, delete on public.leads, public.reports, public.assumption_overrides to authenticated;
 grant select, insert, delete on public.waitlist to authenticated;
 grant select on public.insights_admins, public.insights_events to authenticated;
+-- service_role — серверний ключ Edge Function analyze (читає лід, пише звіт). RLS його не обмежує, але права на таблиці потрібні.
+grant select, insert, update, delete on public.insights_admins, public.leads, public.reports, public.assumption_overrides,
+  public.benchmarks, public.waitlist, public.insights_events to service_role;
 
 -- Права: функції для гостей відкриті anon, решта — лише тим, хто увійшов.
 revoke all on function public.issue_lead_link(uuid) from public, anon;
