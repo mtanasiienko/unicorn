@@ -398,18 +398,17 @@ function openGate(reason) {
   $('g-consent').parentElement.classList.toggle('hidden', st.mode !== 'guest' && reason !== 'start');
   $('g-msg').textContent = '';
   $('gate').classList.remove('hidden'); $('shade').classList.remove('hidden');
-  $('g-google').focus();
+  $('g-email').focus();
   if (st.mode === 'guest' || reason === 'start') track('gate_shown', { reason });
 }
 function closeGate() { $('gate').classList.add('hidden'); $('shade').classList.add('hidden'); }
 function rememberConsent() { try { localStorage.setItem(CONSENT_KEY, $('g-consent').checked ? '1' : '0'); } catch { /* немає сховища */ } }
 const redirectTo = () => location.origin + '/app/';
 
-$('g-google').addEventListener('click', () => { rememberConsent(); sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } }); });
 $('g-form').addEventListener('submit', async (e) => {
   e.preventDefault(); rememberConsent();
   const { error } = await sb.auth.signInWithOtp({ email: $('g-email').value.trim(), options: { emailRedirectTo: redirectTo() } });
-  $('g-msg').textContent = error ? 'Не вдалося надіслати: ' + error.message : 'Готово. Відкрийте лист у цьому ж браузері і перейдіть за посиланням.';
+  $('g-msg').textContent = error ? 'Не вдалося надіслати: ' + (/rate limit/i.test(error.message) ? 'забагато листів за короткий час. Спробуйте через годину або відкрийте посилання з попереднього листа' : error.message) : 'Готово. Відкрийте лист у цьому ж браузері і перейдіть за посиланням.';
 });
 $('g-later').addEventListener('click', closeGate);
 $('shade').addEventListener('click', closeGate);
