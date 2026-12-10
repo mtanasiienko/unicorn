@@ -7,7 +7,7 @@
 // Після входу з токеном викликаємо claim_lead: звіт привʼязується до акаунта, посилання перестає діяти.
 import { createSb } from './config.js';
 import { reportModel, money, esc } from './report.js';
-import { T, LANG, LANG_EXPLICIT, LOCALE, setLang, applyStatic } from './i18n.js';
+import { T, LANG, LANG_EXPLICIT, LOCALE, setLang, applyStatic, rememberLang } from './i18n.js';
 import { TARGETS } from './calc.js';
 
 const sb = createSb();
@@ -392,10 +392,12 @@ function openGate(reason) {
 }
 function closeGate() { $('gate').classList.add('hidden'); $('shade').classList.add('hidden'); }
 function rememberConsent() { try { localStorage.setItem(CONSENT_KEY, $('g-consent').checked ? '1' : '0'); } catch { /* немає сховища */ } }
-const redirectTo = () => location.origin + '/app/?lang=' + LANG; // мова переживе перехід з листа, навіть на іншому пристрої
+// Точно та адреса, що в Supabase → Authentication → Redirect URLs. Будь-який параметр (?lang=…) Supabase відкидає
+// і веде на Site URL. Мову запамʼятовує rememberLang() перед відправкою листа.
+const redirectTo = () => location.origin + '/app/';
 
 $('g-form').addEventListener('submit', async (e) => {
-  e.preventDefault(); rememberConsent();
+  e.preventDefault(); rememberConsent(); rememberLang();
   const { error } = await sb.auth.signInWithOtp({ email: $('g-email').value.trim(), options: { emailRedirectTo: redirectTo() } });
   $('g-msg').textContent = error ? T.sendFail + (/rate limit/i.test(error.message) ? T.rateLimit : error.message) : T.gateSent;
 });
