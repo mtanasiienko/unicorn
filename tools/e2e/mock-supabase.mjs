@@ -19,7 +19,11 @@ export const TEPLO_REPORT = {
   findings: { url: 'https://teplo.app/', arpu: 47, prices: [29, 59, 119], currency: 'USD', trial: false,
     trackers: [{ name: 'GA4', kind: 'analytics' }], socials: ['Instagram', 'Telegram'], blog: false, ctas: ['Почати'] },
   signals: {
-    messaging: { signal: 'y', score: 63, checks: [] },
+    messaging: { signal: 'y', score: 63, checks: [
+      { label: 'H1 називає результат для клієнта, а не продукт', pass: false, note: 'H1 «Розумний термостат» описує продукт.' },
+      { label: 'Зрозуміло, для кого продукт', pass: true, note: 'Квартири й приватні будинки.' },
+      { label: 'Основний CTA видно на першому екрані', pass: true, note: 'Кнопка «Почати» вгорі.' },
+    ] },
     funnel: { signal: 'y', primary_cta: 'Почати безкоштовно', steps_to_pay: 4, friction: ['Немає trial'], summary: '' },
     tracking: { signal: 'y', found: ['GA4'] }, channels: { signal: 'y', socials: ['Instagram', 'Telegram'], blog: false },
   },
@@ -55,12 +59,16 @@ export async function mockSupabase(page, db, opts = {}) {
       return json(one ? (out[0] ?? null) : out);
     };
 
-    if (path.startsWith('/auth/v1/user')) return json(seedUser(opts.user));
+    if (path.startsWith('/auth/v1/user')) return json(Object.assign(seedUser(opts.user), body && body.data ? { user_metadata: body.data } : {}));
     if (path.startsWith('/auth/v1/')) return json({});
     if (path === '/rest/v1/rpc/is_insights_admin') return json(opts.admin !== false);
     if (path === '/rest/v1/rpc/issue_lead_link') return json('tok_' + 'x'.repeat(30));
     if (path === '/rest/v1/rpc/get_report_by_token') return json(opts.byToken ? opts.byToken(body.p_token) : null);
-    if (path === '/rest/v1/rpc/claim_lead') return json(db.leads[0]?.id);
+    if (path === '/rest/v1/rpc/claim_lead') {
+      if (opts.claimFails) return json({ message: 'invalid or expired link' }, 400);
+      if (db.leads[0]) { db.leads[0].user_id = (opts.user || ADMIN).id; db.leads[0].status = 'active'; }
+      return json(db.leads[0]?.id);
+    }
     if (path === '/rest/v1/rpc/log_event') return json(null);
     if (path === '/functions/v1/analyze') {
       const lead = db.leads.find((l) => l.id === body.lead_id);
@@ -70,7 +78,8 @@ export async function mockSupabase(page, db, opts = {}) {
     }
     if (path === '/rest/v1/benchmarks') return json(BENCH);
     if (path === '/rest/v1/assumption_overrides') {
-      if (req.method() === 'GET') return json(db.overrides || []);
+      if (req.method() === 'GET') return rows(db.overrides || []);
+      if (req.method() === 'DELETE') return route.fulfill({ status: 204, body: '' });
       return json(Array.isArray(body) ? body : [body], 201);
     }
     if (path === '/rest/v1/waitlist') return json([], 201);

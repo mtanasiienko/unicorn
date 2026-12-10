@@ -2,27 +2,14 @@
 // Запуск: npm i --no-save playwright && node tools/e2e/admin.mjs   (потрібен Google Chrome)
 // Скріншоти: tools/e2e/out/ (не комітяться).
 import { chromium } from 'playwright';
-import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { mockSupabase, seedSession, TEPLO_REPORT } from './mock-supabase.mjs';
+import { serve } from './serve.mjs';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const OUT = join(ROOT, 'tools/e2e/out');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
-
-export function serve() {
-  return new Promise((res) => {
-    const s = createServer(async (req, rsp) => {
-      let p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
-      if (p.endsWith('/')) p += 'index.html';
-      try { rsp.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' }); rsp.end(await readFile(join(ROOT, p))); }
-      catch { rsp.writeHead(404); rsp.end('nf'); }
-    }).listen(0, '127.0.0.1', () => res(s));
-  });
-}
-
 const server = await serve();
 const BASE = `http://127.0.0.1:${server.address().port}`;
 await mkdir(OUT, { recursive: true });

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Zlit Insights: ваш кабінет</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/zlit-logo.svg" alt="Zlit"><span class="chip">Insights</span></a>
+    <div class="row no-print"><span id="who" class="small muted"></span>
+      <button id="signin-top" class="btn ghost small hidden" type="button">Увійти</button>
+      <button id="signout" class="btn ghost small hidden" type="button">Вийти</button></div>
+  </header>
+
+  <main id="main">
+    <section id="v-loading" class="card"><p class="muted">Готуємо ваш кабінет…</p></section>
+
+    <section id="v-expired" class="card hidden" style="max-width:560px;margin:40px auto">
+      <h1 style="font-size:24px">Посилання більше не діє</h1>
+      <p class="muted">Персональне посилання діє 30 днів і лише до першого входу. Якщо ви вже входили, увійдіть тим самим акаунтом. Або напишіть нам, і ми надішлемо нове.</p>
+      <div class="row"><button class="btn" type="button" data-gate="expired">Увійти</button>
+        <a class="btn ghost" href="mailto:hello@veritess.com?subject=%D0%9D%D0%BE%D0%B2%D0%B5%20%D0%BF%D0%BE%D1%81%D0%B8%D0%BB%D0%B0%D0%BD%D0%BD%D1%8F%20%D0%B2%20Zlit%20Insights">Попросити нове посилання</a></div>
+    </section>
+
+    <section id="v-none" class="card hidden" style="max-width:560px;margin:40px auto">
+      <h1 style="font-size:24px">Кабінету ще немає</h1>
+      <p class="muted">Зараз кабінети відкриваємо за персональним запрошенням: ми аналізуємо ваш лендінг і надсилаємо посилання на готовий звіт. Якщо ви вже отримали звіт, увійдіть тим акаунтом, яким його зберегли.</p>
+      <div class="row"><button class="btn" type="button" data-gate="none">Увійти</button>
+        <a class="btn ghost" href="mailto:hello@veritess.com?subject=Zlit%20Insights">Хочу звіт для свого стартапу</a></div>
+    </section>
+
+    <div id="v-report" class="grid hidden"></div>
+  </main>
+</div>
+
+<div id="shade" class="shade hidden"></div>
+<div id="gate" class="modal card hidden" role="dialog" aria-modal="true" aria-labelledby="g-h">
+  <h2 id="g-h" style="font-size:22px">Збережіть кабінет</h2>
+  <p id="g-why" class="muted small">Щоб зберегти звіт, вносити свої цифри і завантажувати PDF, увійдіть. Це безкоштовно, звіт привʼяжеться до вашого акаунта.</p>
+  <button id="g-google" class="btn" type="button" style="width:100%">Продовжити з Google</button>
+  <p class="small muted" style="text-align:center;margin:10px 0">або посилання на пошту</p>
+  <form id="g-form" class="grid" style="gap:10px">
+    <div><label for="g-email">Email</label><input id="g-email" type="email" required autocomplete="email"></div>
+    <button class="btn ghost" type="submit">Надіслати посилання для входу</button>
+  </form>
+  <label class="check"><input id="g-consent" type="checkbox"> Дозволяю використовувати мої цифри анонімно для бенчмарків Zlit (за бажанням)</label>
+  <p id="g-msg" class="small muted" role="status"></p>
+  <button id="g-later" class="btn link" type="button">Не зараз</button>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="/assets/app/vendor/supabase-2.120.0.js"></script>
+<script type="module" src="/assets/app/cabinet.js"></script>
+</body>
+</html>
