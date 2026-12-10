@@ -25,6 +25,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('uk-UA', { day: 'nume
 const normUrl = (s) => { const v = s.trim(); return /^https?:\/\//i.test(v) ? v : 'https://' + v; };
 
 // ========= Вхід =========
+const authError = (m) => (/rate limit/i.test(m) ? 'забагато листів за короткий час. Спробуйте через годину або відкрийте посилання з попереднього листа' : m);
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { show('signin'); return; }
@@ -40,9 +41,8 @@ $('f-signin').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('si-email').value.trim();
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-  $('si-msg').textContent = error ? 'Не вдалося надіслати: ' + error.message : 'Готово. Відкрийте лист і перейдіть за посиланням.';
+  $('si-msg').textContent = error ? 'Не вдалося надіслати: ' + authError(error.message) : 'Готово. Відкрийте лист і перейдіть за посиланням.';
 });
-$('si-google').addEventListener('click', () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }));
 $('signout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !$('v-signin').classList.contains('hidden')) boot(); });
 
