@@ -1,0 +1,49 @@
+/* Кабінет Zlit Insights: світлий фон, скляні картки, бренд Zlit (#2D2DE0, #FFC93C, #17174A). */
+:root{--blue:#2D2DE0;--blue2:#6262F5;--yellow:#FFC93C;--ink:#17174A;--muted:#55557A;--line:rgba(23,23,74,.12);
+  --glass:rgba(255,255,255,.55);--g:#1F7A4D;--gbg:#E9F6EF;--y:#8A5300;--ybg:#FFF3DC;--r:#B42318;--rbg:#FEF3F2}
+*{box-sizing:border-box}
+html{min-height:100%;background:radial-gradient(900px 600px at 10% -10%,rgba(98,98,245,.35),transparent 60%),
+  radial-gradient(700px 500px at 100% 0%,rgba(255,201,60,.28),transparent 60%),linear-gradient(180deg,#EFEFFF,#DCDDFF)}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Plus Jakarta Sans',Inter,sans-serif;line-height:1.2;margin:0}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700}
+.brand img{height:30px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:5px 11px;background:#ECECFD;color:var(--blue)}
+.card{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 10px 36px rgba(45,45,224,.14);border-radius:22px;padding:22px}
+.accent{background:linear-gradient(135deg,rgba(45,45,224,.92),rgba(98,98,245,.85));color:#fff;border:1px solid rgba(255,255,255,.4);
+  box-shadow:0 14px 40px rgba(45,45,224,.3)}
+.accent .muted{color:#E1E1FF}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.grid{display:grid;gap:18px}
+.grid>*{min-width:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;min-height:44px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #D6D1C4}
+.btn.link{background:none;color:var(--blue);padding:10px 4px;text-decoration:underline}
+.btn.small{padding:8px 12px;min-height:36px;font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;border:1px solid #CFCBE6;border-radius:12px;padding:11px 13px;background:rgba(255,255,255,.85);min-height:44px}
+.field{flex:1 1 200px;min-width:0}
+.err{color:var(--r);font-size:14px;margin-top:6px}
+.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.pill.g{background:var(--gbg);color:var(--g)}.pill.y{background:var(--ybg);color:var(--y)}.pill.r{background:var(--rbg);color:var(--r)}
+.pill.n{background:#EEF0F6;color:#3B4260}.pill.b{background:#ECECFD;color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:8px 10px}
+td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:middle}
+.scroll{overflow-x:auto}
+.score{font:800 40px 'Plus Jakarta Sans',sans-serif}
+.hidden{display:none !important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;z-index:50}
+.panel{position:fixed;inset:0 0 0 auto;width:min(620px,100%);overflow:auto;z-index:40;border-radius:22px 0 0 22px;background:rgba(248,248,255,.96)}
+.shade{position:fixed;inset:0;background:rgba(23,23,74,.28);z-index:39}
+.list{margin:0;padding-left:20px}.list li{margin:6px 0}
+@media (max-width:640px){.wrap{padding:16px 12px 48px}.card{padding:16px;border-radius:18px}td,th{padding:10px 6px}}

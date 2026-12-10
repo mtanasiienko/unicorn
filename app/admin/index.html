@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Zlit Insights: ліди та персональні кабінети</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/zlit-logo.svg" alt="Zlit"><span class="chip">Insights · адмінка</span></a>
+    <div class="row"><span id="who" class="small muted"></span><button id="signout" class="btn ghost small hidden" type="button">Вийти</button></div>
+  </header>
+
+  <main id="main">
+    <section id="v-loading" class="card"><p class="muted">Завантаження…</p></section>
+
+    <section id="v-signin" class="card hidden" aria-labelledby="si-h" style="max-width:460px;margin:40px auto">
+      <h1 id="si-h" style="font-size:24px">Вхід в адмінку</h1>
+      <p class="muted small">Надішлемо посилання для входу на вашу пошту.</p>
+      <form id="f-signin" class="grid" style="gap:12px">
+        <div><label for="si-email">Email</label><input id="si-email" type="email" required autocomplete="email"></div>
+        <button class="btn" type="submit">Надіслати посилання</button>
+        <button id="si-google" class="btn ghost" type="button">Увійти через Google</button>
+        <p id="si-msg" class="small muted" role="status"></p>
+      </form>
+    </section>
+
+    <section id="v-denied" class="card hidden" style="max-width:520px;margin:40px auto">
+      <h1 style="font-size:22px">Немає доступу</h1>
+      <p class="muted">Цей акаунт не є адміном кабінету. Як додати адміна, описано в <code>supabase/insights.md</code>.</p>
+    </section>
+
+    <div id="v-admin" class="grid hidden">
+      <div>
+        <h1 style="font-size:30px">Ліди та персональні кабінети</h1>
+        <p class="muted" style="margin:6px 0 0">Додайте фаундера і його лендінг. Звіт згенерується приблизно за хвилину. Перегляньте його і надішліть фаундеру персональне посилання: він одразу потрапить у готовий кабінет, без реєстрації і без введення URL.</p>
+      </div>
+
+      <section class="card" aria-labelledby="add-h">
+        <h2 id="add-h" style="font-size:19px;margin-bottom:12px">Новий фаундер</h2>
+        <form id="f-add" class="row" style="align-items:flex-end">
+          <div class="field"><label for="a-name">Імʼя фаундера</label><input id="a-name" required maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="off"></div>
+          <div class="field" style="flex-basis:260px"><label for="a-url">Лендінг</label><input id="a-url" required placeholder="teplo.app" autocomplete="off" inputmode="url"></div>
+          <div class="field" style="flex:0 1 150px"><label for="a-target">Ціль MRR</label>
+            <select id="a-target"><option value="5000">$5K</option><option value="10000" selected>$10K</option><option value="25000">$25K</option><option value="50000">$50K</option></select></div>
+          <button class="btn" type="submit" id="a-submit">Згенерувати звіт</button>
+        </form>
+        <p id="a-err" class="err" role="alert"></p>
+      </section>
+
+      <section class="card" aria-labelledby="list-h">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h2 id="list-h" style="font-size:19px">Ліди <span id="count" class="muted small"></span></h2>
+          <div class="row">
+            <input id="q" type="search" placeholder="Пошук за імʼям або доменом" aria-label="Пошук" style="width:240px;max-width:100%">
+            <select id="fstatus" aria-label="Фільтр за статусом" style="width:200px;max-width:100%"><option value="">Усі статуси</option></select>
+          </div>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>Фаундер</th><th>Стартап</th><th>Health</th><th>Статус</th><th>Додано</th><th><span class="hidden">Дії</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <p id="empty" class="muted hidden" style="margin:14px 0 0">Лідів ще немає. Додайте першого вище.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="shade" class="shade hidden"></div>
+<aside id="panel" class="panel card hidden" role="dialog" aria-modal="true" aria-labelledby="p-h"></aside>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="/assets/app/vendor/supabase-2.120.0.js"></script>
+<script type="module" src="/assets/app/admin.js"></script>
+</body>
+</html>
