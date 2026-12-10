@@ -65,3 +65,33 @@ test('порогові сигнали', () => {
   assert.equal(c.paybackSignal(18.1), 'r');
   assert.equal(c.unitEconomics({ arpu: 10, gm: 0, churn: 5, cac: 100 }).payback, Infinity);
 });
+
+import { reportModel, esc } from '../../assets/app/report.js';
+
+test('reportModel: звіт Teplo з бази дає ті самі цифри', () => {
+  const rep = { profile: { model: 'B2C', category: 'Дім і енергетика' }, findings: { arpu: 47 },
+    signals: { messaging: { signal: 'y' }, funnel: { signal: 'y' }, tracking: { signal: 'y' }, channels: { signal: 'y' } } };
+  const m = reportModel(rep, rows, {}, 10000);
+  assert.equal(m.health, 65);
+  assert.equal(Math.round(m.ue.ltv), 752);
+  assert.equal(m.assumptions.find((x) => x.key === 'arpu').range, '$41–53');
+});
+
+test('reportModel: без цін і моделі бере дефолти', () => {
+  const m = reportModel({ profile: {}, findings: {}, signals: {} }, rows, {}, 10000);
+  assert.equal(m.model, 'B2C');
+  assert.equal(m.arpuFound, false);
+  assert.equal(m.assumptions.find((x) => x.key === 'arpu').value, 30);
+  assert.ok(Number.isFinite(m.health));
+});
+
+test('esc екранує HTML', () => {
+  assert.equal(esc('<a href="x">&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
+});
+
+test('reportModel: бракує бенчмарків моделі, беремо B2C', () => {
+  const m = reportModel({ profile: { model: 'B2B-SMB' }, findings: { arpu: 100 }, signals: {} }, rows, {}, 10000);
+  assert.equal(m.assumptions.find((x) => x.key === 'gm').value, 80);
+  assert.equal(m.assumptions.find((x) => x.key === 'cac').value, 2); // B2B-SMB має свій cac
+  assert.ok(Number.isFinite(m.ue.ratio) && m.ue.ratio > 0);
+});

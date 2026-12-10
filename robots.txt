@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /app/
+Disallow: /r/
 
 Sitemap: https://zlit.io/sitemap.xml
