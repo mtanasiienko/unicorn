@@ -189,6 +189,32 @@ export const LLM_SCHEMA = {
   },
 } as const;
 
+export const MESSAGING_CHECKS_EN = [
+  "The H1 names an outcome for the customer, not the product",
+  "It is clear who the product is for",
+  "A subheading explains how it works",
+  "The main CTA is visible on the first screen",
+  "There is social proof: reviews, logos, numbers",
+  "Benefits are phrased as outcomes, not features",
+  "The main objections are answered (price, risk, FAQ)",
+  "Pricing or the next step is clear without talking to sales",
+];
+
+// Мова звіту = мова кабінету ліда (leads.lang). Інструкції лишаються українською, змінюється лише мова відповіді.
+export function systemPrompt(lang: string = "uk"): string {
+  if (lang !== "en") return SYSTEM_PROMPT;
+  return SYSTEM_PROMPT
+    .replace("Пиши українською, коротко і конкретно, звертайся до фаундера на «ви».",
+      "Усі текстові поля відповіді пиши англійською (English), коротко і конкретно, звертайся до фаундера на «you».")
+    .replace(MESSAGING_CHECKS.map((c, i) => `  ${i + 1}. ${c}`).join("\n"),
+      MESSAGING_CHECKS_EN.map((c, i) => `  ${i + 1}. ${c}`).join("\n"));
+}
+
+const FAIL_TEXT: Record<string, Record<string, string>> = {
+  uk: { site: "Сайт не відкрився або віддав не HTML", js: "На сторінці майже немає тексту без JavaScript. Потрібен рендер (етап NEXT)", err: "Помилка аналізу: " },
+  en: { site: "The site did not open or did not return HTML", js: "The page has almost no text without JavaScript, so it cannot be analysed yet", err: "Analysis error: " },
+};
+
 export const SYSTEM_PROMPT = `Ти — fractional CMO і CFO для стартапів ранньої стадії в кабінеті Zlit Insights.
 Тобі дають лише те, що видно на публічному лендінгу стартапу. Фаундер нічого не заповнював.
 Пиши українською, коротко і конкретно, звертайся до фаундера на «ви».
@@ -259,7 +285,7 @@ async function fetchPage(url: string): Promise<string | null> {
   } catch { return null; }
 }
 
-async function askClaude(prompt: string) {
+async function askClaude(prompt: string, lang: string) {
   const { default: Anthropic } = await import("npm:@anthropic-ai/sdk");
   const client = new Anthropic(); // ANTHROPIC_API_KEY із секретів функції
   const res: any = await client.beta.messages.create({
@@ -268,7 +294,7 @@ async function askClaude(prompt: string) {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default", // якщо запит відхилено фільтром безпеки, API сам повторить його на іншій моделі
     output_config: { effort: "medium", format: { type: "json_schema", schema: LLM_SCHEMA } },
-    system: SYSTEM_PROMPT,
+    system: systemPrompt(lang),
     messages: [{ role: "user", content: prompt }],
   } as any);
   if (res.stop_reason === "refusal") throw new Error("Claude відхилив запит");
@@ -277,16 +303,17 @@ async function askClaude(prompt: string) {
   return JSON.parse(text);
 }
 
-async function analyze(sb: any, leadId: string, reportId: string, url: string) {
+async function analyze(sb: any, leadId: string, reportId: string, url: string, lang: string) {
+  const F = FAIL_TEXT[lang] || FAIL_TEXT.uk;
   const fail = async (msg: string) => {
     await sb.from("reports").update({ status: "failed", error: msg, finished_at: new Date().toISOString() }).eq("id", reportId);
     await sb.from("leads").update({ status: "new" }).eq("id", leadId).eq("status", "analyzing");
   };
   try {
     const homeHtml = await fetchPage(url);
-    if (!homeHtml) return fail("Сайт не відкрився або віддав не HTML");
+    if (!homeHtml) return fail(F.site);
     const home = extractPage(homeHtml, url);
-    if (home.text.length < 200) return fail("На сторінці майже немає тексту без JavaScript. Потрібен рендер (етап NEXT)");
+    if (home.text.length < 200) return fail(F.js);
     let pricing: Page | null = null;
     for (const p of [home.pricingHref, new URL("/pricing", url).toString()]) {
       if (!p || siteUrl(p)?.hostname !== siteUrl(url)?.hostname || p === url) continue;
@@ -295,12 +322,12 @@ async function analyze(sb: any, leadId: string, reportId: string, url: string) {
     }
     const llm = await askClaude(userPrompt(url, home, pricing, {
       tracking: trackingSignal(home.trackers), channels: channelsSignal(home.socials, home.blog),
-    }));
+    }), lang);
     const report = buildReport(url, home, pricing, llm);
     await sb.from("reports").update({ status: "ready", ...report, finished_at: new Date().toISOString() }).eq("id", reportId);
     await sb.from("leads").update({ status: "review" }).eq("id", leadId).in("status", ["new", "analyzing"]);
   } catch (e) {
-    await fail("Помилка аналізу: " + String((e as Error)?.message || e).slice(0, 300));
+    await fail(F.err + String((e as Error)?.message || e).slice(0, 300));
   }
 }
 
@@ -341,7 +368,7 @@ async function handle(req: Request): Promise<Response> {
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return json(500, { error: "ANTHROPIC_API_KEY не задано в секретах функції" });
 
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const { data: lead } = await sb.from("leads").select("id, url, status").eq("id", leadId).maybeSingle();
+  const { data: lead } = await sb.from("leads").select("id, url, status, lang").eq("id", leadId).maybeSingle();
   if (!lead) return json(404, { error: "lead not found" });
   const url = siteUrl(lead.url);
   if (!url) return json(400, { error: "URL ліда не схожий на публічний сайт" });
@@ -352,7 +379,7 @@ async function handle(req: Request): Promise<Response> {
   if (error) return json(500, { error: error.message });
   await sb.from("leads").update({ status: "analyzing" }).eq("id", leadId).in("status", ["new", "review"]);
 
-  const job = analyze(sb, leadId, rep.id, url.toString());
+  const job = analyze(sb, leadId, rep.id, url.toString(), lead.lang === "en" ? "en" : "uk");
   // @ts-ignore EdgeRuntime є в Supabase Edge Functions: дає завершити роботу після відповіді.
   if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(job); else await job;
   return json(202, { report_id: rep.id, version });

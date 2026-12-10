@@ -159,6 +159,42 @@ try {
     await ctx.close();
   }
 
+  // 4г. Мова з лендінгу: /app/?lang=en → кабінет англійською, параметр прибрано з адреси, мова запамʼятована
+  {
+    const db = { leads: [], reports: [], overrides: [] };
+    const { page, log, ctx } = await pageWith(db, { slow: true }, undefined, FOUNDER);
+    await page.goto(BASE + '/app/?lang=en');
+    await page.getByRole('heading', { name: 'See your startup through the eyes of a CFO and a CMO' }).waitFor();
+    assert.equal(new URL(page.url()).search, '', 'lang прибрано з адреси');
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+    assert.equal(await page.evaluate(() => localStorage.getItem('vt_lang')), '"en"');
+    await page.getByLabel('Landing page address').fill('ledger.example');
+    await page.getByRole('button', { name: 'Get my report' }).click();
+    await page.getByRole('heading', { name: 'Analysing ledger.example…' }).waitFor();
+    assert.equal(log.find((r) => r.path === '/rest/v1/rpc/start_self_lead').body.p_lang, 'en');
+    await page.getByRole('heading', { name: 'olena, your cabinet is ready' }).waitFor({ timeout: 15000 });
+    await page.getByRole('tab', { name: 'CFO' }).click();
+    await page.getByRole('heading', { name: 'Reverse funnel' }).waitFor();
+    await page.getByText('benchmark').first().waitFor();
+    await page.screenshot({ path: join(OUT, 'cabinet-en-cfo.png'), fullPage: true });
+    // Повторне відкриття без параметра лишається англійською (мова з localStorage, як на лендінгу)
+    await page.goto(BASE + '/app/');
+    await page.getByRole('button', { name: 'Run analysis again' }).waitFor();
+    await ctx.close();
+  }
+
+  // 4д. Персональне посилання на англомовного ліда: кабінет англійською
+  {
+    const db = { leads: [Object.assign(lead(), { lang: 'en' })], reports: [TEPLO_REPORT], overrides: [] };
+    const { page, ctx } = await pageWith(db);
+    await page.goto(BASE + '/r/#' + TOKEN);
+    await page.getByRole('heading', { name: 'Олена, your cabinet is ready' }).waitFor();
+    await page.getByRole('button', { name: 'Save cabinet' }).click();
+    await page.getByRole('dialog').getByRole('heading', { name: 'Save your cabinet' }).waitFor();
+    await page.screenshot({ path: join(OUT, 'cabinet-en-gate.png') });
+    await ctx.close();
+  }
+
   // 5. Фаундер увійшов, маючи токен: claim_lead, згода на бенчмарки, свої цифри, PDF
   {
     const db = { leads: [lead()], reports: [TEPLO_REPORT], overrides: [] };

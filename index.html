@@ -265,7 +265,7 @@ header{padding:0 10px}
 <a href="#top" class="brand"><img src="/assets/zlit-logo-on-dark.svg" alt="Zlit" width="64" height="29" style="display:block;height:29px;width:auto"><span class="brand-sub" style="font-size:14px;color:#C9C9FF">інкубатор стартапів</span></a>
 <nav class="nav" aria-label="Навігація"><a href="#catalog" data-nav="catalog" aria-current="page">Каталог</a><a href="#growth" data-nav="growth">Як ростуть</a><a href="#faq" data-nav="faq">FAQ</a></nav>
 <div class="lang" role="group" aria-label="Мова"><button type="button" data-lang="uk" aria-pressed="true">UA</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
-<a class="acc" href="/app/" title="Реєстрація і вхід у кабінет Zlit Insights"><span class="acc-t">Зареєструватися</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
+<a class="acc" href="/app/?lang=uk" title="Реєстрація і вхід у кабінет Zlit Insights"><span class="acc-t">Зареєструватися</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
 <button type="button" class="cta" data-action="open-form" aria-haspopup="dialog"><span class="cta-t">Додати стартап</span><span class="icon-circle" style="width:36px;height:36px;background:#17174A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFC93C" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span></button>
 </div></header>
 <div id="top" style="padding:0 12px"><div class="frame"><section class="hero"><div class="wrap hero-in">
@@ -699,7 +699,7 @@ function renderApp(){
 <a href="#top" class="brand"><img src="/assets/zlit-logo-on-dark.svg" alt="Zlit" width="64" height="29" style="display:block;height:29px;width:auto"><span class="brand-sub" style="font-size:14px;color:#C9C9FF">${L.brandSub}</span></a>
 <nav class="nav" aria-label="${L.navLabel}">${navItems}</nav>
 <div class="lang" role="group" aria-label="${L.langLabel}"><button type="button" data-lang="uk" aria-pressed="${S.lang==='uk'}">UA</button><button type="button" data-lang="en" aria-pressed="${S.lang==='en'}">EN</button></div>
-<a class="acc" href="/app/" title="${L.accHint}"><span class="acc-t">${L.acc}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
+<a class="acc" href="/app/?lang=${S.lang}" title="${L.accHint}"><span class="acc-t">${L.acc}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></a>
 <button type="button" class="cta" data-action="open-form" aria-haspopup="dialog"><span class="cta-t">${L.cta}</span><span class="icon-circle" style="width:36px;height:36px;background:#17174A">${plus('#FFC93C')}</span></button>
 </div></header>
 <div id="top" style="padding:0 12px"><div class="frame"><section class="hero"><div class="wrap hero-in">

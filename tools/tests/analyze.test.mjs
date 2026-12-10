@@ -80,3 +80,12 @@ test('промпт містить 8 пунктів чек-листа і схем
   assert.deepEqual(a.LLM_SCHEMA.required, ['profile', 'messaging', 'funnel', 'actions']);
   assert.equal(a.MODEL, 'claude-opus-5-5');
 });
+
+test('systemPrompt: англійська мова звіту підставляє англійські чек-лісти', () => {
+  assert.equal(a.systemPrompt('uk'), a.SYSTEM_PROMPT);
+  const en = a.systemPrompt('en');
+  assert.ok(en.includes('англійською'));
+  for (const c of a.MESSAGING_CHECKS_EN) assert.ok(en.includes(c));
+  for (const c of a.MESSAGING_CHECKS) assert.ok(!en.includes(c));
+  assert.equal(a.MESSAGING_CHECKS_EN.length, a.MESSAGING_CHECKS.length);
+});
