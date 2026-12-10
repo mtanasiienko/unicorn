@@ -1,0 +1,89 @@
+-- Тести RLS і функцій supabase/insights.sql. Запускаються через run.sh.
+create or replace function public.t_ok(cond boolean, msg text) returns void language plpgsql as $$
+begin if cond is not true then raise exception 'FAIL: %', msg; end if; end $$;
+grant execute on function public.t_ok(boolean, text) to anon, authenticated;
+
+insert into auth.users values
+  ('00000000-0000-0000-0000-00000000000a', 'admin@zlit.test'),
+  ('00000000-0000-0000-0000-00000000000f', 'founder@teplo.test'),
+  ('00000000-0000-0000-0000-00000000000e', 'other@x.test');
+insert into insights_admins (user_id, email) values ('00000000-0000-0000-0000-00000000000a', 'admin@zlit.test');
+
+-- Адмін заводить ліда і звіт
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+insert into leads (id, founder_name, email, url) values
+  ('11111111-1111-1111-1111-111111111111', 'Олена', 'founder@teplo.test', 'https://www.Teplo.app/uk?x=1');
+select t_ok((select domain from leads where id = '11111111-1111-1111-1111-111111111111') = 'teplo.app', 'domain generated');
+insert into reports (lead_id, status, health, profile) values
+  ('11111111-1111-1111-1111-111111111111', 'ready', 65, '{"model":"B2C"}');
+select issue_lead_link('11111111-1111-1111-1111-111111111111') as token \gset
+select t_ok(char_length(:'token') >= 32, 'token issued');
+select t_ok((select token_hash from leads limit 1) <> :'token', 'token stored only as hash');
+select t_ok((select count(*) from benchmarks) = 15, 'benchmarks seeded');
+
+-- Інший користувач не адмін
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select t_ok((select count(*) from leads) = 0, 'non-admin sees no leads');
+select t_ok((select count(*) from reports) = 0, 'non-admin sees no reports');
+do $$ begin
+  perform issue_lead_link('11111111-1111-1111-1111-111111111111');
+  raise exception 'FAIL: non-admin issued link';
+exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+end $$;
+
+-- Гість за посиланням
+reset role;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t_ok((select count(*) from leads) = 0, 'anon sees no leads');
+select t_ok(get_report_by_token('wrong-token-wrong-token') is null, 'wrong token gives null');
+select t_ok((get_report_by_token(:'token') -> 'lead' ->> 'founder_name') = 'Олена', 'guest reads report by token');
+select t_ok((get_report_by_token(:'token') -> 'report' ->> 'health')::int = 65, 'guest sees health');
+select log_event('report_viewed', '{"tab":"cmo"}', :'token');
+select t_ok((select count(*) from events) = 0, 'anon cannot read events');
+do $$ begin
+  insert into events (name) values ('signed_up');
+  raise exception 'FAIL: anon inserted event directly';
+exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+end $$;
+reset role;
+select t_ok((select status from leads) = 'opened', 'status opened after first view');
+select t_ok((select opened_at from leads) is not null, 'opened_at set');
+select t_ok((select count(*) from events where lead_id is not null) = 1, 'event logged with lead');
+
+-- Фаундер входить і привʼязує лід
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
+select t_ok((select count(*) from leads) = 0, 'founder sees nothing before claim');
+select t_ok(claim_lead(:'token') = '11111111-1111-1111-1111-111111111111', 'claim returns lead');
+select t_ok((select count(*) from leads) = 1, 'founder sees own lead');
+select t_ok((select count(*) from reports) = 1, 'founder sees own ready report');
+select t_ok(get_report_by_token(:'token') is null, 'token dead after claim');
+insert into assumption_overrides (lead_id, key, value) values ('11111111-1111-1111-1111-111111111111', 'arpu', 52);
+select t_ok((select count(*) from assumption_overrides) = 1, 'founder writes override');
+insert into waitlist (lead_id) values ('11111111-1111-1111-1111-111111111111');
+
+-- Чужий користувач не бачить цифр фаундера
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select t_ok((select count(*) from assumption_overrides) = 0, 'other user sees no overrides');
+select t_ok((select count(*) from waitlist) = 0, 'other user sees no waitlist');
+do $$ begin
+  insert into assumption_overrides (lead_id, key, value) values ('11111111-1111-1111-1111-111111111111', 'gm', 1);
+  raise exception 'FAIL: other user wrote override';
+exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+end $$;
+
+-- Прострочене посилання
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+insert into leads (id, founder_name, url) values ('22222222-2222-2222-2222-222222222222', 'Максим', 'https://agro.example');
+insert into reports (lead_id, status) values ('22222222-2222-2222-2222-222222222222', 'ready');
+select issue_lead_link('22222222-2222-2222-2222-222222222222') as token2 \gset
+update leads set token_expires_at = now() - interval '1 minute' where id = '22222222-2222-2222-2222-222222222222';
+reset role;
+set role anon;
+select t_ok(get_report_by_token(:'token2') is null, 'expired token gives null');
+reset role;

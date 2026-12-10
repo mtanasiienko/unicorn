@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "node tools/prerender.mjs",
-    "build:offline": "node tools/prerender.mjs --offline"
+    "build:offline": "node tools/prerender.mjs --offline",
+    "test": "node --test tools/tests/*.test.mjs",
+    "test:db": "bash tools/db-test/run.sh"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"
