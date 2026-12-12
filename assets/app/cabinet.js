@@ -9,6 +9,7 @@ import { createSb } from './config.js';
 import { reportModel, money, esc } from './report.js';
 import { T, LANG, LANG_EXPLICIT, LOCALE, setLang, applyStatic, rememberLang } from './i18n.js';
 import { TARGETS } from './calc.js';
+import { blockRecs } from './recs.js';
 
 const sb = createSb();
 const $ = (id) => document.getElementById(id);
@@ -247,7 +248,7 @@ function render() {
       '<button class="tab" role="tab" id="tab-cmo" aria-controls="pane-cmo" aria-selected="' + (st.tab === 'cmo') + '" data-tab="cmo">CMO</button>' +
       '<button class="tab" role="tab" id="tab-cfo" aria-controls="pane-cfo" aria-selected="' + (st.tab === 'cfo') + '" data-tab="cfo">CFO</button></div>' +
 
-    '<div id="pane-cmo" data-pane class="grid' + (st.tab === 'cmo' ? '' : ' hidden') + '" role="tabpanel" aria-labelledby="tab-cmo">' + cmoPane(s, f) + '</div>' +
+    '<div id="pane-cmo" data-pane class="grid' + (st.tab === 'cmo' ? '' : ' hidden') + '" role="tabpanel" aria-labelledby="tab-cmo">' + cmoPane(s, f, m) + '</div>' +
     '<div id="pane-cfo" data-pane class="grid' + (st.tab === 'cfo' ? '' : ' hidden') + '" role="tabpanel" aria-labelledby="tab-cfo">' + cfoPane(m) + '</div>' +
     '<p class="small muted print-only">' + esc(T.printFoot(lead.domain)) + '</p>';
 
@@ -255,11 +256,30 @@ function render() {
   bind(m);
 }
 
+// Блок «Рекомендації та наступні кроки» для картки звіту.
+function recsCtx(m) {
+  const s = st.report.signals || {}, f = st.report.findings || {}, trackers = f.trackers || [];
+  return {
+    checks: (s.messaging && s.messaging.checks) || [], funnel: s.funnel || {}, trackers,
+    hasAnalytics: trackers.some((t) => t.kind === 'analytics'), hasAds: trackers.some((t) => t.kind === 'ads'),
+    socials: f.socials || [], blog: !!f.blog, prices: f.prices || [], trial: !!f.trial,
+    ue: m.ue, v: m.values, bench: m.bench, edited: m.edited, fu: m.funnel, target: st.target,
+    money, num: (x) => dec(x), fmt: fmtNum,
+  };
+}
+function recBlock(area, m) {
+  const ai = ((st.report.signals || {}).recommendations || {})[area];
+  const list = blockRecs(area, LANG, ai, recsCtx(m));
+  if (!list.length) return '';
+  return '<div class="recs"><h4>' + T.recsH + '</h4><ol>' + list.map((r) =>
+    '<li><b>' + esc(r.advice) + '</b>' + (r.next ? '<span class="next">' + T.nextStep + esc(r.next) + '</span>' : '') + '</li>').join('') + '</ol></div>';
+}
+
 function sigRow(name, sig, note) {
   return '<tr><td>' + name + '</td><td>' + pill(sig) + '</td><td class="small muted">' + esc(note) + '</td></tr>';
 }
 
-function cmoPane(s, f) {
+function cmoPane(s, f, m) {
   const checks = (s.messaging && s.messaging.checks) || [];
   const fn = s.funnel || {};
   const trackers = f.trackers || [];
@@ -268,20 +288,20 @@ function cmoPane(s, f) {
     '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Messaging</h3>' + pill(s.messaging && s.messaging.signal) + '</div>' +
       '<p class="small muted">' + T.msgP(s.messaging ? s.messaging.score : '—') + '</p>' +
       '<div>' + (checks.length ? checks.map((c) => '<div class="chk"><span class="dot ' + (c.pass ? 'ok' : 'no') + '" aria-hidden="true">' + (c.pass ? '✓' : '✕') + '</span>' +
-        '<div><b class="small">' + esc(c.label) + '</b><br><span class="small muted">' + esc(c.note) + '</span></div></div>').join('') : '<p class="muted small">' + T.noChecks + '</p>') + '</div></section>' +
+        '<div><b class="small">' + esc(c.label) + '</b><br><span class="small muted">' + esc(c.note) + '</span></div></div>').join('') : '<p class="muted small">' + T.noChecks + '</p>') + '</div>' + recBlock('messaging', m) + '</section>' +
     '<div class="grid">' +
       '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">' + T.funnelCta + '</h3>' + pill(fn.signal) + '</div>' +
         '<p class="small">' + T.mainCta + '<b>' + esc(fn.primary_cta || T.notFound) + '</b>' + (fn.steps_to_pay ? T.stepsLabel + '<b>' + fn.steps_to_pay + '</b>' : '') + '</p>' +
         (fn.summary ? '<p class="small muted">' + esc(fn.summary) + '</p>' : '') +
-        ((fn.friction || []).length ? '<ul class="list small">' + fn.friction.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + '</section>' +
+        ((fn.friction || []).length ? '<ul class="list small">' + fn.friction.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + recBlock('funnel', m) + '</section>' +
       '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Tracking</h3>' + pill(s.tracking && s.tracking.signal) + '</div>' +
         '<p class="small">' + (trackers.length ? T.trackFound + '<b>' + esc(trackers.map((t) => t.name).join(', ')) + '</b>' : T.trackNone) + '</p>' +
-        '<p class="small muted">' + (has('ads') ? T.adsYes : T.adsNo) + '</p></section>' +
+        '<p class="small muted">' + (has('ads') ? T.adsYes : T.adsNo) + '</p>' + recBlock('tracking', m) + '</section>' +
       '<section class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:18px">' + T.channels + '</h3>' + pill(s.channels && s.channels.signal) + '</div>' +
-        '<p class="small">' + ((f.socials || []).length ? T.socials + '<b>' + esc(f.socials.join(', ')) + '</b>' : T.socialsNone) + (f.blog ? T.blogYes : T.blogNo) + '</p></section>' +
+        '<p class="small">' + ((f.socials || []).length ? T.socials + '<b>' + esc(f.socials.join(', ')) + '</b>' : T.socialsNone) + (f.blog ? T.blogYes : T.blogNo) + '</p>' + recBlock('channels', m) + '</section>' +
       '<section class="card"><h3 style="font-size:18px">' + T.prices + '</h3>' +
         '<p class="small">' + ((f.prices || []).length ? T.plans + '<b>' + esc(f.prices.map((x) => '$' + x).join(', ')) + '</b> · ARPU ≈ <b>' + money(f.arpu) + '</b>' + T.arpuNote : T.noPrices) + '</p>' +
-        '<p class="small muted">' + (f.trial ? T.trialYes : T.trialNo) + '</p></section>' +
+        '<p class="small muted">' + (f.trial ? T.trialYes : T.trialNo) + '</p>' + recBlock('pricing', m) + '</section>' +
     '</div></div>';
 }
 
@@ -293,7 +313,7 @@ function cfoPane(m) {
       '<div class="kpis">' +
         kpi('LTV', money(ue.ltv), T.howLtv) + kpi(T.cacMax, money(ue.cacMax), 'LTV ÷ 3') +
         kpi('LTV:CAC', dec(ue.ratio) + '×', T.howRatio) + kpi(T.payback, Number.isFinite(ue.payback) ? dec(ue.payback) + T.months : '—', T.howPayback) +
-      '</div>' +
+      '</div>' + recBlock('unit', m) +
       '<h4 style="margin:18px 0 6px">' + T.assumH + '</h4>' +
       '<p class="small muted" style="margin:0 0 8px">' + esc(T.assumP(m.assumptions.some((a) => a.founder), m.model)) + '</p>' +
       '<div class="scroll"><table><thead><tr><th>' + T.thMetric + '</th><th>' + T.thValue + '</th><th>' + T.thRange + '</th><th>' + T.thSrc + '</th></tr></thead><tbody>' +
@@ -318,7 +338,7 @@ function cfoPane(m) {
       '<div class="kpis">' +
         kpi(T.visitors, fmtNum(fu.visitors), T.howVisitors) + kpi(T.signups, fmtNum(fu.signups), T.howSignups) +
         kpi(T.newPaid, fmtNum(fu.newPaid), T.howNewPaid) + kpi(T.budget, money(fu.budget) + T.perMonth, T.howBudget) +
-      '</div><p class="small muted" style="margin:10px 0 0">' + T.rfNeed(fmtNum(fu.customers), money(m.assumptions[0].value)) + '</p></section>';
+      '</div><p class="small muted" style="margin:10px 0 0">' + T.rfNeed(fmtNum(fu.customers), money(m.assumptions[0].value)) + '</p>' + recBlock('rfunnel', m) + '</section>';
 }
 
 function kpi(label, value, how) {

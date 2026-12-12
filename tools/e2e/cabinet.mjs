@@ -51,13 +51,21 @@ try {
     // Health: B2C, ARPU 47 з лендінгу, медіани бенчмарку → юніт-економіка зелена; решта жовті → 30 + 35 = 65
     assert.match(await page.locator('.score').first().innerText(), /^65/);
     await page.getByText('H1 називає результат для клієнта').waitFor();
+    // Рекомендації й наступні кроки є в кожному блоці CMO; messaging — від Claude, решта — з правил
+    assert.equal(await page.locator('#pane-cmo .recs').count(), 5);
+    await page.getByText('Замініть H1 на результат').waitFor();
+    await page.getByText('Наступний крок: Протестуйте 2 варіанти H1').waitFor();
+    await page.locator('#pane-cmo .recs', { hasText: 'Meta Pixel' }).waitFor(); // tracking без рекламного пікселя
     await page.screenshot({ path: join(OUT, 'cabinet-guest-cmo.png'), fullPage: true });
 
     await page.getByRole('tab', { name: 'CFO' }).click();
     await page.getByRole('heading', { name: 'Зворотна воронка' }).waitFor();
+    assert.equal(await page.locator('#pane-cfo .recs').count(), 2);
+    await page.locator('#pane-cfo .recs', { hasText: 'Розрахунок поки на бенчмарках' }).waitFor();
+    await page.locator('#pane-cfo .recs', { hasText: '19 600 відвідувачів' }).waitFor();
     assert.ok(events(log).some((e) => e.p_name === 'tab_switched'), 'tab_switched');
     await page.locator('[data-target="25000"]').click();
-    await page.getByText('$25,000 MRR').waitFor();
+    await page.getByText('$25,000 MRR', { exact: true }).waitFor();
     await page.screenshot({ path: join(OUT, 'cabinet-guest-cfo.png'), fullPage: true });
 
     await page.getByRole('button', { name: 'Внести свої цифри' }).click();

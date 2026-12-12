@@ -25,6 +25,7 @@ export const TEPLO_REPORT = {
       { label: 'Основний CTA видно на першому екрані', pass: true, note: 'Кнопка «Почати» вгорі.' },
     ] },
     funnel: { signal: 'y', primary_cta: 'Почати безкоштовно', steps_to_pay: 4, friction: ['Немає trial'], summary: '' },
+    recommendations: { messaging: [{ advice: 'Замініть H1 на результат: «Тепло в домі на 20% дешевше»', next_step: 'Протестуйте 2 варіанти H1 на 5 людях' }] },
     tracking: { signal: 'y', found: ['GA4'] }, channels: { signal: 'y', socials: ['Instagram', 'Telegram'], blog: false },
   },
   actions: [

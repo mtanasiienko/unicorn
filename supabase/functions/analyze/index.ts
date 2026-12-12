@@ -146,11 +146,14 @@ export function messagingSignal(checks: { pass: boolean }[]): { score: number; s
   return { score, signal: score >= 75 ? "g" : score >= 45 ? "y" : "r" };
 }
 
+// Блоки звіту, для яких Claude дає рекомендації й наступні кроки.
+export const REC_AREAS = ["messaging", "funnel", "tracking", "channels", "pricing", "unit"] as const;
+
 // JSON-схема відповіді Claude (structured outputs).
 export const LLM_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["profile", "messaging", "funnel", "actions"],
+  required: ["profile", "messaging", "funnel", "actions", "recommendations"],
   properties: {
     profile: {
       type: "object", additionalProperties: false,
@@ -180,6 +183,14 @@ export const LLM_SCHEMA = {
         friction: { type: "array", items: { type: "string" } },
         signal: { enum: ["g", "y", "r"] }, summary: { type: "string" },
       },
+    },
+    recommendations: {
+      type: "object", additionalProperties: false, required: [...REC_AREAS],
+      properties: Object.fromEntries(REC_AREAS.map((k) => [k, {
+        type: "array",
+        items: { type: "object", additionalProperties: false, required: ["advice", "next_step"],
+          properties: { advice: { type: "string" }, next_step: { type: "string" } } },
+      }])),
     },
     actions: {
       type: "array",
@@ -229,6 +240,10 @@ export const SYSTEM_PROMPT = `Ти — fractional CMO і CFO для старта
 ${MESSAGING_CHECKS.map((c, i) => `  ${i + 1}. ${c}`).join("\n")}
 - funnel: основний CTA, скільки кроків від лендінгу до оплати (оцінка), до 4 точок тертя, signal (g — шлях до оплати короткий
   і зрозумілий, y — є тертя, r — шляху до оплати не видно) і summary одним реченням.
+- recommendations: для кожного блоку (messaging, funnel, tracking, channels, pricing, unit) 2–3 рекомендації саме для цього стартапу.
+  advice — що змінити і чому, з опорою на знайдене (до 20 слів); next_step — конкретна дія, яку фаундер може зробити
+  цього тижня (до 15 слів, починай з дієслова). Не повторюй дослівно actions. Для unit фаундер ще не дав цифр,
+  тож спирайся на ціни, модель і сегмент (ціноутворення, річні плани, утримання, канали з низьким CAC).
 - actions: рівно 3 дії, відсортовані за впливом на зростання MRR. title — дієслово і конкретика (до 10 слів),
   why — чому це важливо саме для цього стартапу, з посиланням на знайдене (до 30 слів), area — до якого блоку звіту належить.`;
 
@@ -244,6 +259,18 @@ export function userPrompt(url: string, home: Page, pricing: Page | null, signal
     `Текст головної сторінки:\n${home.text}`,
     pricing ? `Текст сторінки з цінами:\n${pricing.text.slice(0, 6000)}` : "Окремої сторінки з цінами не знайдено.",
   ].join("\n\n");
+}
+
+// Рекомендації по блоках: не більше 3 на блок, без порожніх.
+export function cleanRecs(r: any): Record<string, { advice: string; next_step: string }[]> {
+  const out: Record<string, { advice: string; next_step: string }[]> = {};
+  for (const k of REC_AREAS) {
+    out[k] = (Array.isArray(r?.[k]) ? r[k] : [])
+      .filter((x: any) => x && String(x.advice || "").trim())
+      .slice(0, 3)
+      .map((x: any) => ({ advice: String(x.advice).trim(), next_step: String(x.next_step || "").trim() }));
+  }
+  return out;
 }
 
 // Збирає те, що зберігається в reports, із знахідок і відповіді Claude.
@@ -265,6 +292,7 @@ export function buildReport(url: string, home: Page, pricing: Page | null, llm: 
       funnel: llm.funnel,
       tracking: { signal: tracking, found: home.trackers.map((t) => t.name) },
       channels: { signal: channels, socials: home.socials, blog: home.blog },
+      recommendations: cleanRecs(llm.recommendations),
     },
     actions: (llm.actions || []).slice(0, 3),
   };

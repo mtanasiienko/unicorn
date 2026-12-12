@@ -19,7 +19,9 @@ export function reportModel(report, benchRows, overrides = {}, target = 10000) {
     messaging: s.messaging && s.messaging.signal, funnel: s.funnel && s.funnel.signal,
     tracking: s.tracking && s.tracking.signal, channels: s.channels && s.channels.signal,
   };
-  return Object.assign(calc.computeReport({ base, overrides, target, signals }), { model, arpuFound: found > 0 });
+  const out = calc.computeReport({ base, overrides, target, signals });
+  const values = Object.fromEntries(out.assumptions.map((r) => [r.key, r.value]));
+  return Object.assign(out, { model, arpuFound: found > 0, bench, values, edited: out.assumptions.some((r) => r.founder) });
 }
 
 export const SIGNAL_LABEL = { g: 'Зелений', y: 'Жовтий', r: 'Червоний' };

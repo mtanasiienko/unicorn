@@ -72,12 +72,21 @@ test('buildReport збирає поля для reports', () => {
   assert.equal(r.signals.tracking.signal, 'y');
   assert.equal(r.signals.channels.signal, 'y');
   assert.equal(r.actions.length, 3);
+  assert.deepEqual(Object.keys(r.signals.recommendations), [...a.REC_AREAS]);
+  assert.deepEqual(r.signals.recommendations.tracking, []); // Claude не дав — порожньо, кабінет покаже правила
+});
+
+test('cleanRecs: до 3 на блок, без порожніх', () => {
+  const r = a.cleanRecs({ messaging: [{ advice: ' a ', next_step: 'x' }, { advice: '' }, { advice: 'b' }, { advice: 'c' }, { advice: 'd' }] });
+  assert.deepEqual(r.messaging, [{ advice: 'a', next_step: 'x' }, { advice: 'b', next_step: '' }, { advice: 'c', next_step: '' }]);
+  assert.deepEqual(r.unit, []);
 });
 
 test('промпт містить 8 пунктів чек-листа і схема їх вимагає', () => {
   assert.equal(a.MESSAGING_CHECKS.length, 8);
   for (const c of a.MESSAGING_CHECKS) assert.ok(a.SYSTEM_PROMPT.includes(c));
-  assert.deepEqual(a.LLM_SCHEMA.required, ['profile', 'messaging', 'funnel', 'actions']);
+  assert.deepEqual(a.LLM_SCHEMA.required, ['profile', 'messaging', 'funnel', 'actions', 'recommendations']);
+  assert.deepEqual(a.LLM_SCHEMA.properties.recommendations.required, [...a.REC_AREAS]);
   assert.equal(a.MODEL, 'claude-opus-5-5');
 });
 
