@@ -98,6 +98,7 @@ const D = {
     perMonth: '/міс', howVisitors: 'реєстрації ÷ конверсія лендінгу', howSignups: 'нові платні ÷ конверсія в оплату',
     howNewPaid: 'приріст плюс заміна відтоку', howBudget: 'нові платні × CAC',
     rfNeed: (c, a) => 'Потрібно ' + c + ' платних клієнтів при ARPU ' + a + '.', howCalc: 'Як пораховано',
+    recsH: 'Рекомендації та наступні кроки', nextStep: 'Наступний крок: ',
     checkVal: (n) => 'Перевірте значення: ' + n, saveFail: 'Не вдалося зберегти: ', numsSaved: 'Цифри збережено, звіт перераховано',
   },
   en: {
@@ -175,6 +176,7 @@ const D = {
     perMonth: '/mo', howVisitors: 'signups ÷ landing conversion', howSignups: 'new paying ÷ paid conversion',
     howNewPaid: 'growth plus churn replacement', howBudget: 'new paying × CAC',
     rfNeed: (c, a) => 'You need ' + c + ' paying customers at ARPU ' + a + '.', howCalc: 'How it is calculated',
+    recsH: 'Recommendations and next steps', nextStep: 'Next step: ',
     checkVal: (n) => 'Check the value: ' + n, saveFail: 'Could not save: ', numsSaved: 'Numbers saved, report recalculated',
   },
 };

@@ -79,3 +79,10 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:14px}
   [data-pane]{display:grid !important}
   .print-only{display:block}
 }
+/* Рекомендації та наступні кроки в кожному блоці звіту */
+.recs{margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(45,45,224,.06);border:1px solid rgba(45,45,224,.14)}
+.recs h4{margin:0 0 8px;font:700 14px 'Plus Jakarta Sans',Inter,sans-serif;color:var(--blue)}
+.recs ol{margin:0;padding-left:20px}
+.recs li{margin:8px 0;font-size:14px}
+.recs li b{font-weight:600}
+.recs .next{display:block;color:var(--muted);margin-top:2px}
